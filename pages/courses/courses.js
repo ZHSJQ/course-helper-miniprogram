@@ -148,8 +148,9 @@ Page({
     error: '',
     lastRefresh: '',
     rcServer: 'yuketang',
-    heroPhoto: '',
-    heroFade: false,
+    heroA: '',
+    heroB: '',
+    heroCur: 'a',
   },
 
   onLoad() {
@@ -171,7 +172,7 @@ Page({
       canBack: typeof getCurrentPages === 'function' && getCurrentPages().length > 1,
     });
     this.refreshHi();
-    this.setData({ heroPhoto: pickHeroPhoto('') });
+    this.setData({ heroA: pickHeroPhoto(''), heroCur: 'a' });
     this.setData({
       notice: changelog.latest() || {},
       noticeList: changelog.ENTRIES,
@@ -291,9 +292,29 @@ Page({
     this.setData(patch);
   },
 
-  // 背景图万一读不到，就退回纯渐变，不留白块
-  onHeroError() {
-    this.setData({ heroPhoto: '' });
+  // 两个槽位轮流挂新图：每次都换 src 重绘，旧图不会赖在屏幕上
+  swapHero() {
+    const cur = this.data.heroCur === 'a' ? 'a' : 'b';
+    const other = cur === 'a' ? 'b' : 'a';
+    const used = this.data['hero' + cur.toUpperCase()];
+    const patch = {};
+    // 先把新图塞进看不见的那个槽位，等它解码完再切过去，中间不会闪白
+    patch['hero' + other.toUpperCase()] = pickHeroPhoto(used);
+    this.setData(patch);
+    const that = this;
+    if (this._heroTimer) clearTimeout(this._heroTimer);
+    this._heroTimer = setTimeout(function () {
+      that.setData({ heroCur: other });
+    }, 120);
+  },
+
+  // 背景图万一读不到，把这一个槽位清掉，退回收到的上一张
+  onHeroError(e) {
+    const slot = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.slot) || '';
+    if (slot !== 'a' && slot !== 'b') return;
+    const patch = {};
+    patch['hero' + slot.toUpperCase()] = '';
+    this.setData(patch);
   },
 
   onAvatarError() {
@@ -306,12 +327,7 @@ Page({
 
   async loadCourses() {
     // 每次刷新（下拉 / 点「刷新」/ 顶部胶囊 / 自动重新拉取）顺手换一张背景
-    if (this.data.heroPhoto) {
-      this.setData({
-        heroPhoto: pickHeroPhoto(this.data.heroPhoto),
-        heroFade: !this.data.heroFade,
-      });
-    }
+    this.swapHero();
     const user = store.getCurrentUser();
     if (!user) {
       // 游客模式：不登录也能进来看，只是没有课程数据

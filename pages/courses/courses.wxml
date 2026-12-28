@@ -1,7 +1,8 @@
 <view class="page">
   <!-- ================= 顶部渐变区 ================= -->
   <view class="hero" style="padding-top:{{statusBar + 20}}px">
-    <image class="hero-photo {{heroFade ? 'fade-a' : 'fade-b'}}" src="{{heroPhoto}}" mode="aspectFill" binderror="onHeroError" />
+    <image wx:if="{{heroA}}" class="hero-photo {{heroCur === 'a' ? 'on' : ''}}" src="{{heroA}}" mode="aspectFill" binderror="onHeroError" data-slot="a" />
+    <image wx:if="{{heroB}}" class="hero-photo {{heroCur === 'b' ? 'on' : ''}}" src="{{heroB}}" mode="aspectFill" binderror="onHeroError" data-slot="b" />
     <view class="hero-veil"></view>
 
     <view class="brand-row" style="padding-right:{{menuGap}}px">
