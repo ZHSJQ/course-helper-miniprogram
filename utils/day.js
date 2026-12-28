@@ -142,7 +142,17 @@ function getDayInfo(now) {
   };
 }
 
+// 换一句祝福：随机但要跟上一句不同，避免点了没反应
+function nextBless(current) {
+  const cur = String(current || '');
+  const pool = BLESSINGS.filter((b) => b !== cur);
+  const list = pool.length ? pool : BLESSINGS;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
 module.exports = {
   getDayInfo: getDayInfo,
+  nextBless: nextBless,
   FESTIVALS: FESTIVALS,
+  BLESSINGS: BLESSINGS,
 };

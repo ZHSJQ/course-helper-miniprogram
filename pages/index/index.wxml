@@ -69,13 +69,15 @@
         <text class="tag tag-grey" bindtap="closeLogin">返回</text>
       </view>
 
-      <view class="item">
-        <view class="item-main" data-platform="chaoxing" bindtap="switchPlatform">
-          <text class="tag {{platform === 'chaoxing' ? '' : 'tag-grey'}}">学习通</text>
-        </view>
-        <view class="item-main" data-platform="yuketang" bindtap="switchPlatform">
-          <text class="tag {{platform === 'yuketang' ? '' : 'tag-grey'}}">雨课堂</text>
-        </view>
+      <view class="seg seg-platform">
+        <view class="seg-item {{platform === 'yuketang' ? 'seg-on' : ''}}" data-platform="yuketang" bindtap="switchPlatform">雨课堂</view>
+        <view class="seg-item {{platform === 'chaoxing' ? 'seg-on' : ''}}" data-platform="chaoxing" bindtap="switchPlatform">学习通</view>
+      </view>
+
+      <view class="login-head">
+        <view class="login-icon">{{platform === 'yuketang' ? '雨' : '通'}}</view>
+        <view class="login-title">{{platform === 'yuketang' ? '登录雨课堂' : '登录学习通'}}</view>
+        <view class="login-sub">{{platform === 'yuketang' ? '扫码或账号密码都可以，凭据只留在这台手机' : '账号密码或扫码登录，凭据只留在这台手机'}}</view>
       </view>
 
       <!-- 雨课堂服务器 -->
@@ -187,6 +189,20 @@
 
         <button wx:if="{{platform === 'chaoxing'}}" class="btn btn-outline" bindtap="toggleQR">扫码登录</button>
       </block>
+
+      <view class="agree-row">
+        <view class="agree-box {{agree ? 'agree-on' : ''}}" bindtap="toggleAgree">
+          <text wx:if="{{agree}}" class="agree-tick">✓</text>
+        </view>
+        <view class="agree-text">
+          已阅读并同意
+          <text class="agree-link" catchtap="openPrivacy">《数据与隐私说明》</text>
+        </view>
+      </view>
+      <view class="shield">
+        <text class="shield-icon">⛨</text>
+        <text class="shield-text">所有登录凭据仅存于本地设备，不上传服务器</text>
+      </view>
 
       <view class="hint">
         小程序无法自定义 User-Agent 和 Referer，登录与部分接口可能被服务端拦截；遇到异常请查看下方日志。

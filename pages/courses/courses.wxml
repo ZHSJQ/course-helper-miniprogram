@@ -1,71 +1,147 @@
 <view class="page">
-  <!-- 顶部 hero -->
+  <!-- ================= 顶部渐变区 ================= -->
   <view class="hero">
-    <view class="hero-orb hero-orb-a"></view>
-    <view class="hero-orb hero-orb-b"></view>
+    <view class="orb orb-a"></view>
+    <view class="orb orb-b"></view>
+    <view class="orb orb-c"></view>
 
-    <view class="hero-head">
-      <view class="avatar">{{initial}}</view>
-      <view class="hero-head-main">
-        <view class="hero-greet">{{hi.greeting || '你好'}}{{user.name ? '，' + user.name : ''}}<text class="hero-moon" wx:if="{{hi.night}}"> ☾</text></view>
-        <view class="hero-date">{{hi.dateText}} · {{hi.weekText}}{{hi.tail ? ' · ' + hi.tail : ''}}</view>
+    <view class="brand-row">
+      <view class="brand">
+        <view class="brand-logo">课</view>
+        <view class="brand-text">
+          <view class="brand-name">课程助手</view>
+          <view class="brand-sub">{{platformLabel}}{{user.name ? ' · ' + user.name : ''}}</view>
+        </view>
       </view>
+      <view class="brand-btn" bindtap="goSettings" hover-class="brand-btn-hover">设置</view>
     </view>
 
-    <view class="hero-chips">
-      <view class="chip chip-dot">已连接{{platformLabel}}</view>
-      <view class="chip" wx:if="{{hi.tag}}">{{hi.tag}}</view>
-      <view class="chip" wx:if="{{courses.length > 0}}">{{courses.length}} 门课程</view>
+    <view class="now-pill" bindtap="onNowTap" hover-class="now-pill-hover">
+      <view class="now-dot {{hasLive ? 'now-dot-live' : ''}}"></view>
+      <text class="now-text">{{nowTitle}}</text>
+      <text class="now-side">{{platformLabel}} ›</text>
     </view>
 
     <view class="quote">
       <text class="quote-mark">“</text>
-      <text class="quote-text">{{hi.bless}}</text>
+      <view class="quote-text">{{hi.bless || '今天也慢慢来，来得及。'}}</view>
+      <view class="quote-foot">
+        <text class="quote-author">—— 今日一句 · {{hi.dateText || ''}}</text>
+        <text class="quote-refresh" bindtap="changeBless" hover-class="quote-refresh-hover">⟳ 换一句</text>
+      </view>
     </view>
   </view>
 
-  <!-- 课程列表 -->
+  <!-- ================= 身份条 ================= -->
+  <view class="id-row">
+    <view class="id-main">
+      <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> ☾</text></view>
+      <view class="chips">
+        <view class="chip chip-dot">已连接{{platformLabel}}</view>
+        <view class="chip" wx:if="{{hasLive}}">{{courses.length}} 堂课进行中</view>
+        <view class="chip" wx:elif="{{courses.length}}">{{courses.length}} 门课程</view>
+        <view class="chip chip-warm" wx:if="{{hi.tag}}">{{hi.tag}}</view>
+      </view>
+    </view>
+    <view class="avatar">{{initial}}</view>
+  </view>
+
+  <!-- ================= 版本动态（对应竞品的公告卡） ================= -->
+  <view class="notice">
+    <view class="notice-head" bindtap="toggleNotice" hover-class="notice-head-hover">
+      <view class="notice-head-left">
+        <text class="notice-title">最近更新</text>
+        <text class="notice-tag" wx:if="{{notice.tag}}">{{notice.tag}}</text>
+        <view class="dot-red"></view>
+      </view>
+      <text class="notice-more">{{noticeExpanded ? '收起' : '全部 ›'}}</text>
+    </view>
+
+    <view class="notice-body">
+      <view class="notice-icon">📣</view>
+      <view class="notice-main">
+        <view class="notice-name">{{notice.title}}</view>
+        <view class="notice-text">{{notice.body}}</view>
+        <view class="notice-date">{{notice.date}} · 课程助手</view>
+      </view>
+    </view>
+
+    <view class="notice-list" wx:if="{{noticeExpanded}}">
+      <view class="notice-item" wx:for="{{noticeList}}" wx:key="date">
+        <view class="notice-item-head">
+          <text class="notice-tag">{{item.tag}}</text>
+          <text class="notice-item-date">{{item.date}}</text>
+        </view>
+        <view class="notice-item-title">{{item.title}}</view>
+        <view class="notice-item-text">{{item.body}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ================= 课堂高亮卡（对应竞品的自习室卡） ================= -->
+  <view class="spot" wx:if="{{courses.length > 0}}">
+    <view class="spot-head">
+      <view class="chip chip-dot chip-green">课堂</view>
+      <text class="spot-more" bindtap="loadCourses" hover-class="spot-more-hover">{{loading ? '刷新中…' : '刷新 ›'}}</text>
+    </view>
+
+    <view class="spot-title-row">
+      <text class="spot-title">{{hasLive ? '正在上课' : '课程已就绪'}}</text>
+      <text class="spot-badge">{{lastRefresh ? lastRefresh + ' 更新' : '实时'}}</text>
+    </view>
+
+    <view class="spot-chips">
+      <text class="spot-chip">{{platformLabel}}</text>
+      <text class="spot-chip">{{courses.length}} 门</text>
+      <text class="spot-chip" wx:if="{{user.school}}">{{user.school}}</text>
+    </view>
+
+    <view class="spot-desc">{{hasLive ? '课程已经开始，点下面的按钮进课堂，课件和签到都在里面。' : '列表是当前能拿到的课程，点任意一门进入活动、签到或课件。'}}</view>
+
+    <view class="spot-btn" bindtap="onSpotTap" hover-class="spot-btn-hover">{{hasLive ? '进入课堂 ›' : '看课程 ›'}}</view>
+  </view>
+
+  <!-- ================= 课程网格 ================= -->
   <view class="list-head">
     <view>
-      <view class="list-title">{{platformLabel}}课程</view>
-      <view class="list-sub" wx:if="{{user}}">{{user.school}}{{lastRefresh ? ' · ' + lastRefresh + ' 更新' : ''}}</view>
+      <view class="list-title">我的课程</view>
+      <view class="list-sub">{{loading ? '加载中…' : (error ? '数据异常' : '点卡片进入课程')}}</view>
     </view>
     <view class="refresh" bindtap="loadCourses" hover-class="refresh-hover">刷新</view>
   </view>
 
   <view class="hint" wx:if="{{error}}">{{error}}</view>
-  <view class="hint" wx:if="{{platform === 'yuketang' && !error}}">雨课堂只列正在上课的课堂，下拉可刷新</view>
 
-  <view class="course-list" wx:if="{{courses.length > 0}}">
+  <view class="grid" wx:if="{{courses.length > 0}}">
     <view
-      class="course-card"
+      class="gcard"
       wx:for="{{courses}}"
       wx:key="courseId"
       data-index="{{index}}"
       bindtap="onTapCourse"
-      hover-class="course-card-hover"
+      hover-class="gcard-hover"
       hover-stay-time="80"
     >
-      <view class="course-avatar" style="background:{{item.tint}}">{{item.initial}}</view>
-      <view class="course-main">
-        <view class="course-name">{{item.name}}</view>
-        <view class="course-meta">{{item.teacher || '未标注教师'}}{{item.note ? ' · ' + item.note : ''}}</view>
+      <view class="gcard-top">
+        <text class="gtag {{item.live ? 'gtag-live' : ''}}">{{item.tag}}</text>
+        <view class="gcard-icon" style="background:{{item.tint}}">{{item.initial}}</view>
       </view>
-      <view class="course-tail">
-        <text class="mini-tag {{platform === 'yuketang' ? 'mini-tag-live' : ''}}">{{platform === 'yuketang' ? '上课中' : '活动'}}</text>
-        <text class="chev">›</text>
+      <view class="gcard-name">{{item.name}}</view>
+      <view class="gcard-sub">{{item.teacher || '未标注教师'}}</view>
+      <view class="gcard-foot">
+        <text class="gcard-go">{{item.live ? '进课堂 ›' : '查看 ›'}}</text>
       </view>
     </view>
   </view>
 
-  <view class="card-soft empty-card" wx:if="{{!loading && courses.length === 0}}">
+  <view class="empty-card" wx:if="{{!loading && courses.length === 0}}">
     <view class="empty-emoji">📚</view>
     <view class="empty-title">{{error ? '暂时取不到数据' : '还没有课程'}}</view>
-    <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后下拉刷新' : '下拉可以刷新，也确认下账号选的学期对不对')}}</view>
+    <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后点刷新' : '点右上角刷新，也确认下账号选的学期对不对')}}</view>
   </view>
 
-  <view class="card-soft" wx:if="{{loading}}">
-    <view class="skeleton" wx:for="{{[1,2,3]}}" wx:key="*this"></view>
+  <view class="grid" wx:if="{{loading}}">
+    <view class="gcard skeleton" wx:for="{{[1,2,3,4]}}" wx:key="*this"></view>
   </view>
 
   <view class="foot" bindtap="goSettings" hover-class="foot-hover">账号与设置</view>

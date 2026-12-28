@@ -6,6 +6,7 @@ const log = require('../../utils/log');
 const cxCourse = require('../../api/chaoxing-course');
 const yuketang = require('../../api/yuketang');
 const day = require('../../utils/day');
+const changelog = require('../../utils/changelog');
 
 // 课程卡首字母色块：同一门课颜色固定，列表一眼能分辨
 const TINTS = [
@@ -24,11 +25,14 @@ function tintOf(text) {
   return TINTS[sum % TINTS.length];
 }
 
-function decorate(list) {
+function decorate(list, platform) {
+  const live = platform === 'yuketang';
   return (list || []).map((c) =>
     Object.assign({}, c, {
       initial: String(c.name || '课').trim().slice(0, 1),
       tint: tintOf(c.name),
+      live: live,
+      tag: live ? '上课中' : '学习通',
     })
   );
 }
@@ -37,6 +41,11 @@ Page({
   data: {
     hi: null,
     initial: '课',
+    hasLive: false,
+    nowTitle: '正在获取课程…',
+    notice: {},
+    noticeList: [],
+    noticeExpanded: false,
     platform: 'chaoxing',
     platformLabel: '学习通',
     user: null,
@@ -49,6 +58,10 @@ Page({
 
   onLoad() {
     this.refreshHi();
+    this.setData({
+      notice: changelog.latest() || {},
+      noticeList: changelog.ENTRIES,
+    });
     this.loadCourses();
   },
 
@@ -59,6 +72,45 @@ Page({
   // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
   refreshHi() {
     this.setData({ hi: day.getDayInfo() });
+  },
+
+  // 点「换一句」：同一天里也能换，但不会换回上一句
+  changeBless() {
+    const hi = Object.assign({}, this.data.hi || {});
+    hi.bless = day.nextBless(hi.bless);
+    this.setData({ hi: hi });
+  },
+
+  toggleNotice() {
+    this.setData({ noticeExpanded: !this.data.noticeExpanded });
+  },
+
+  // 顶部状态胶囊：有课直接进，没课就刷新一次
+  onNowTap() {
+    if (this.data.hasLive && this.data.courses[0]) {
+      this.onTapCourse({ currentTarget: { dataset: { index: 0 } } });
+      return;
+    }
+    this.loadCourses();
+  },
+
+  onSpotTap() {
+    if (this.data.hasLive && this.data.courses[0]) {
+      this.onTapCourse({ currentTarget: { dataset: { index: 0 } } });
+      return;
+    }
+    wx.pageScrollTo({ scrollTop: 900, duration: 300 });
+  },
+
+  // 顶部状态与高亮卡的文案，跟着课程数据一起刷新
+  refreshHead() {
+    const list = this.data.courses || [];
+    const live = this.data.platform === 'yuketang' && list.length > 0;
+    let title = '当前无课';
+    if (this.data.loading) title = '正在获取课程…';
+    else if (live) title = '正在上课 · ' + (list[0].name || '课堂');
+    else if (list.length) title = '当前无课 · ' + list.length + ' 门课程待命';
+    this.setData({ hasLive: live, nowTitle: title });
   },
 
   syncAvatar(user) {
@@ -86,24 +138,27 @@ Page({
       platformLabel: user.platform === 'yuketang' ? '雨课堂' : '学习通',
     });
     this.syncAvatar(user);
+    this.refreshHead();
 
     try {
       if (user.platform === 'yuketang') {
         const courses = await yuketang.getOnLessonCourses(user.uid);
         this.setData({
-          courses: decorate(courses),
+          courses: decorate(courses, 'yuketang'),
           loading: false,
           error: courses ? '' : '获取雨课堂课程失败，请确认登录状态',
           lastRefresh: this.nowText(),
         });
+        this.refreshHead();
       } else {
         const courses = await cxCourse.getCourses(user.uid);
         this.setData({
-          courses: decorate(courses),
+          courses: decorate(courses, 'chaoxing'),
           loading: false,
           error: courses ? '' : '获取课程失败，登录可能已失效',
           lastRefresh: this.nowText(),
         });
+        this.refreshHead();
       }
     } catch (e) {
       log.error('加载课程异常', e && e.message);

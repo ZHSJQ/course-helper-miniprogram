@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">数据与隐私说明</view>
+    <view class="card-sub">这份说明只描述这个小程序实际做了什么，不是模板条款。</view>
+  </view>
+
+  <view class="card" wx:for="{{sections}}" wx:key="title">
+    <view class="section-title">{{item.title}}</view>
+    <view class="para" wx:for="{{item.items}}" wx:for-item="line" wx:key="*this">{{line}}</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">一句话总结</view>
+    <view class="para">所有账号、Cookie、签到照片都只在这台手机的本地存储里，删掉小程序或退出账号就一并消失；我不运营任何服务器，也没有后台能看到你的数据。</view>
+  </view>
+</view>

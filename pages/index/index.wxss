@@ -217,3 +217,86 @@
   font-size: 26rpx;
   padding: 12rpx 20rpx;
 }
+
+/* ================= 平台分段 / 登录头 / 协议 ================= */
+.seg-platform {
+  margin: 8rpx auto 0;
+  width: 60%;
+  align-self: center;
+}
+
+.login-head {
+  margin-top: 32rpx;
+  text-align: center;
+}
+.login-icon {
+  width: 116rpx;
+  height: 116rpx;
+  margin: 0 auto;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #6d9bff, #3b6bff);
+  color: #ffffff;
+  font-size: 48rpx;
+  font-weight: 700;
+  text-align: center;
+  line-height: 116rpx;
+  box-shadow: 0 14rpx 30rpx rgba(59, 107, 255, 0.28);
+}
+.login-title {
+  margin-top: 20rpx;
+  color: #14161a;
+  font-size: 38rpx;
+  font-weight: 700;
+}
+.login-sub {
+  margin-top: 10rpx;
+  color: #868d99;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.agree-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 28rpx;
+}
+.agree-box {
+  width: 34rpx;
+  height: 34rpx;
+  margin-right: 12rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #cfd4dd;
+  background: #ffffff;
+  text-align: center;
+  line-height: 30rpx;
+}
+.agree-on {
+  border-color: #14161a;
+  background: #14161a;
+}
+.agree-tick {
+  color: #ffffff;
+  font-size: 22rpx;
+}
+.agree-text {
+  color: #868d99;
+  font-size: 23rpx;
+}
+.agree-link {
+  color: #3b6bff;
+}
+
+.shield {
+  margin-top: 12rpx;
+  text-align: center;
+}
+.shield-icon {
+  margin-right: 8rpx;
+  color: #16a34a;
+  font-size: 22rpx;
+}
+.shield-text {
+  color: #16a34a;
+  font-size: 21rpx;
+}

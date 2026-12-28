@@ -58,6 +58,7 @@ Page({
       },
     ],
     serverSheetOpen: false,
+    agree: true,
     rcServerIndex: 0,
     rcServerLabel: '长江雨课堂',
     rcLoginMode: 'password', // password | code | qr
@@ -85,6 +86,21 @@ Page({
     let idx = list.findIndex((s) => s.key === key);
     if (idx < 0) idx = 0;
     this.setData({ rcServerIndex: idx, rcServerLabel: list[idx].label });
+  },
+
+  toggleAgree() {
+    this.setData({ agree: !this.data.agree });
+  },
+
+  openPrivacy() {
+    wx.navigateTo({ url: '/pages/privacy/privacy' });
+  },
+
+  // 提交前统一检查协议勾选
+  ensureAgree() {
+    if (this.data.agree) return true;
+    wx.showToast({ title: '请先勾选《数据与隐私说明》', icon: 'none' });
+    return false;
   },
 
   openServerSheet() {
@@ -506,6 +522,7 @@ Page({
   // ---------------------------------------------------------- 学习通登录
 
   onLoginChaoxing() {
+    if (!this.ensureAgree()) return;
     const username = this.data.username.trim();
     const password = this.data.password;
     if (!username || !password) {
@@ -728,6 +745,7 @@ Page({
   // ---------------------------------------------------------- 雨课堂登录
 
   onLoginYuketang() {
+    if (!this.ensureAgree()) return;
     const account = this.data.username.trim();
     if (this.data.rcLoginMode === 'code') {
       const code = this.data.code.trim();

@@ -9,13 +9,14 @@
     "pages/ppt/ppt",
     "pages/rcSign/rcSign",
     "pages/settings/settings",
-    "pages/courseSettings/courseSettings"
+    "pages/courseSettings/courseSettings",
+    "pages/privacy/privacy"
   ],
   "window": {
     "navigationBarTitleText": "课程助手",
-    "navigationBarBackgroundColor": "#2b6cb0",
+    "navigationBarBackgroundColor": "#1f2b52",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#f5f7fa",
+    "backgroundColor": "#f6f7fb",
     "backgroundTextStyle": "light",
     "enablePullDownRefresh": false
   },
