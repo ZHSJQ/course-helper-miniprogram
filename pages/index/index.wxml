@@ -1,6 +1,58 @@
-<view class="page">
-  <!-- ================= 第一步：选择服务器 ================= -->
-  <block wx:if="{{stage === 'server'}}">
+<view class="stage" wx:if="{{stage !== 'accounts'}}">
+  <!-- 背景：糊化的首页（纯装饰，不承载数据） -->
+  <view class="bg">
+    <view class="bg-hero">
+      <view class="bg-orb bg-orb-a"></view>
+      <view class="bg-orb bg-orb-b"></view>
+      <view class="bg-orb bg-orb-c"></view>
+      <view class="bg-brand">
+        <view class="bg-logo">课</view>
+        <view class="bg-brand-main">
+          <view class="bg-brand-name">课程助手</view>
+          <view class="bg-brand-sub">学习通 · 雨课堂</view>
+        </view>
+      </view>
+      <view class="bg-pill"><view class="bg-pill-dot"></view><view class="bg-pill-text">正在同步课程…</view></view>
+      <view class="bg-quote">
+        <view class="bg-quote-mark">“</view>
+        <view class="bg-quote-line w1"></view>
+        <view class="bg-quote-line w2"></view>
+      </view>
+    </view>
+    <view class="bg-body">
+      <view class="bg-id">
+        <view class="bg-id-main">
+          <view class="bg-line w1"></view>
+          <view class="bg-line w2"></view>
+        </view>
+        <view class="bg-id-avatar"></view>
+      </view>
+      <view class="bg-card">
+        <view class="bg-line w1"></view>
+        <view class="bg-line w2"></view>
+        <view class="bg-line w3"></view>
+      </view>
+      <view class="bg-green">
+        <view class="bg-line w1"></view>
+        <view class="bg-line w2"></view>
+        <view class="bg-green-btn"></view>
+      </view>
+      <view class="bg-grid">
+        <view class="bg-g"></view>
+        <view class="bg-g"></view>
+      </view>
+    </view>
+  </view>
+  <view class="dim" bindtap="skipLogin"></view>
+
+  <view class="float-skip" bindtap="skipLogin" hover-class="float-skip-hover">先看看 ›</view>
+
+  <!-- 上拉弹层：第一屏选服务器，第二屏登录，同一个弹层里切换高度 -->
+  <view class="login-sheet {{stage === 'login' ? 'sheet-tall' : ''}}">
+    <view class="grab"></view>
+    <scroll-view class="login-body" scroll-y enhanced show-scrollbar="{{false}}">
+      <block wx:if="{{stage === 'server'}}">
+<block wx:if="{{stage === 'server'}}">
     <view class="onb">
       <view class="seg seg-platform">
         <view class="seg-item {{platform === 'yuketang' ? 'seg-on' : ''}}" data-platform="yuketang" bindtap="switchPlatform">雨课堂</view>
@@ -64,10 +116,9 @@
       <view class="onb-link primary" bindtap="skipLogin">先不登录，随便看看 ›</view>
       <view class="onb-link" wx:if="{{accounts.length > 0}}" bindtap="openAccounts">已有 {{accounts.length}} 个账号，去账号管理 ›</view>
     </view>
-  </block>
-
-  <!-- ================= 第二步：登录 ================= -->
-  <block wx:elif="{{stage === 'login'}}">
+      </block>
+      <block wx:else>
+<block wx:elif="{{stage === 'login'}}">
     <view class="onb">
       <view class="login-head">
         <view class="login-icon">{{platform === 'yuketang' ? '雨' : '通'}}</view>
@@ -218,10 +269,15 @@
         <text class="log-line {{item.level}}" wx:for="{{logs}}" wx:key="id">{{item.time}} {{item.text}}</text>
       </view>
     </view>
-  </block>
+      </block>
+      <view class="sheet-safe"></view>
+    </scroll-view>
+  </view>
+</view>
 
+<view class="page" wx:else>
   <!-- ================= 账号管理 ================= -->
-  <block wx:else>
+  <block>
     <view class="card">
       <view class="card-title">课程助手</view>
       <view class="card-sub">学习通 + 雨课堂：签到、选人、讨论、评分、投票、问卷、随堂练习、PPT 课堂</view>
