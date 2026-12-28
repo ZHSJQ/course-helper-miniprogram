@@ -1,7 +1,56 @@
 {
   "description": "课程助手 · 微信小程序版（学习通 + 雨课堂）",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".git"
+      },
+      {
+        "type": "folder",
+        "value": "miniprogram"
+      },
+      {
+        "type": "folder",
+        "value": "cloudfunctions"
+      },
+      {
+        "type": "folder",
+        "value": ".cloudbase"
+      },
+      {
+        "type": "folder",
+        "value": "__MACOSX"
+      },
+      {
+        "type": "folder",
+        "value": "scripts"
+      },
+      {
+        "type": "folder",
+        "value": "tools"
+      },
+      {
+        "type": "file",
+        "value": "README.md"
+      },
+      {
+        "type": "file",
+        "value": "LICENSE"
+      },
+      {
+        "type": "file",
+        "value": "package.json"
+      },
+      {
+        "type": "suffix",
+        "value": "DS_Store"
+      },
+      {
+        "type": "prefix",
+        "value": "project.config.json.bak"
+      }
+    ],
     "include": []
   },
   "setting": {
@@ -29,7 +78,7 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.5.5",
-  "appid": "touristappid",
+  "appid": "wx2dd1a2eb1dd37c1d",
   "projectname": "course-helper-miniprogram",
   "miniprogramRoot": "./",
   "condition": {},
