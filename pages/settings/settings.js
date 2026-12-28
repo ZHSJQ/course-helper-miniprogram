@@ -55,7 +55,7 @@ Page({
         quizAutoSubmit: !!all.quizAutoSubmit,
       },
     });
-    this.setData({ logs: log.tail(80) });
+    this.setData({ logs: log.textTail(80) });
   },
 
   onServerChange(e) {
@@ -135,11 +135,16 @@ Page({
   },
 
   refreshLogs() {
-    this.setData({ logs: log.tail(80) });
+    this.setData({ logs: log.textTail(80) });
   },
 
   copyLogs() {
-    wx.setClipboardData({ data: this.data.logs.join('\n'), success: () => wx.showToast({ title: '已复制' }) });
+    const lines = log.textTail(120);
+    if (lines.length === 0) {
+      wx.showToast({ title: '暂无日志', icon: 'none' });
+      return;
+    }
+    wx.setClipboardData({ data: lines.join('\n'), success: () => wx.showToast({ title: '已复制' }) });
   },
 
   clearLogs() {

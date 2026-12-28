@@ -74,6 +74,11 @@ function tail(n) {
   return buffer.slice(-(n || 80));
 }
 
+// 直接可读的文本行，用于「复制日志」和纯文本展示（tail 返回的是对象）
+function textTail(n) {
+  return tail(n).map((line) => line.time + ' ' + (line.level === 'info' ? '' : '[' + line.level + '] ') + line.text);
+}
+
 function clear() {
   buffer = [];
   try {
@@ -89,5 +94,6 @@ module.exports = {
   error: error,
   all: all,
   tail: tail,
+  textTail: textTail,
   clear: clear,
 };

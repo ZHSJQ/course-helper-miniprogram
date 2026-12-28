@@ -103,15 +103,18 @@ Page({
   // 雨课堂扫码登录：pre-info 拿码 → 长轮询 /api/v3/user/login
   async startRCQRLogin() {
     this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
+    this.appendLog('— 雨课堂扫码：请求二维码 —');
     const qr = await yuketang.getLoginQRCode();
     if (!qr || !qr.token) {
       this.setData({ rcQrTip: '获取二维码失败，改用密码或验证码登录' });
+      this.appendLog('✗ 雨课堂 pre-info 没返回 token，看上面 warn 行');
       return;
     }
     this.setData({
       rcQrImage: qr.image,
       rcQrTip: '用雨课堂 App 扫码确认登录（没有这个入口就切回密码）',
     });
+    this.appendLog('二维码已拿到，开始轮询授权状态');
     this._rcQrToken = qr.token;
     this._rcQrActive = true;
     this.pollRCQR();
@@ -120,15 +123,26 @@ Page({
   async pollRCQR() {
     let expired = 0;
     while (this._rcQrActive && this._rcQrToken) {
-      const res = await yuketang.loginQRCode(this._rcQrToken);
+      const t0 = Date.now();
+      let res = null;
+      try {
+        res = await yuketang.loginQRCode(this._rcQrToken);
+      } catch (e) {
+        this.appendLog('✗ 扫码轮询异常：' + ((e && e.message) || String(e)));
+      }
+      const cost = Date.now() - t0;
       if (!this._rcQrActive) return;
-      this.appendLog('扫码轮询：code=' + (res && res.code !== undefined ? res.code : (res && res.ok ? 0 : '-')) + ' ' + ((res && res.message) || ''));
+      this.appendLog('扫码轮询：code=' + (res && res.code !== undefined ? res.code : (res && res.ok ? 0 : '-')) + ' ' + ((res && res.message) || '') + ' ' + cost + 'ms');
       if (res && res.ok) {
         this.stopRCQRPolling();
         this.setData({ rcQrTip: '扫码成功，正在获取账号信息…' });
+        this.appendLog('✓ 雨课堂已确认授权');
         this.finishYuketangLogin('');
         return;
       }
+      // 服务端正常长轮询要 30 秒才回；秒回说明是错误，先歇一下再问，别空转
+      if (cost < 3000) await this.sleep(2000);
+      if (!this._rcQrActive) return;
       // 超时 / 失效：同一张码先再等一轮（扫完要点确认，30 秒常常不够）
       expired += 1;
       if (expired < 3 && this._rcQrActive) continue;
@@ -142,12 +156,23 @@ Page({
       }
       this._rcQrToken = qr.token;
       this.setData({ rcQrImage: qr.image, rcQrTip: '二维码已刷新，请重新扫码' });
+      this.appendLog('二维码已换新一张');
     }
+  },
+
+  sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   },
 
   stopRCQRPolling() {
     this._rcQrActive = false;
     this._rcQrToken = '';
+  },
+
+  // 雨课堂二维码是 base64 内联图，理论上不会加载失败；失败就是图本身坏了
+  onRCQRImageError() {
+    this.appendLog('✗ 雨课堂二维码图片渲染失败（返回的 qrImage 可能不是有效图片）');
+    this.setData({ rcQrTip: '二维码图渲染失败，切回「密码」登录更稳' });
   },
 
   // 扫码 / 密码 / 验证码 登录成功后的统一收尾
@@ -410,9 +435,11 @@ Page({
   // 学习通扫码登录
   async startQRLogin() {
     this.setData({ qrTip: '正在获取二维码…' });
+    this.appendLog('— 学习通扫码：请求二维码 —');
     const data = await cxLogin.getQRCodeData('');
     if (!data || !data.uuid) {
       this.setData({ qrTip: '获取二维码失败，可改用账号密码登录' });
+      this.appendLog('✗ 拿不到二维码 uuid，看上面那条 warn（多半是域名校验或风控）');
       return;
     }
     this.setData({
@@ -428,22 +455,64 @@ Page({
       if (count > 60) {
         this.stopQRPolling();
         this.setData({ qrTip: '二维码已过期，请重新获取' });
+        this.appendLog('✗ 二维码 2 分钟内未被确认，已停止轮询');
         return;
       }
       const status = await cxLogin.checkQRAuthStatus(this.data.qrUuid, this.data.qrEnc);
       if (!status.done) return;
       this.stopQRPolling();
       this.setData({ qrTip: '扫码成功，正在获取账号信息…' });
+      this.appendLog('✓ 已确认授权，拉取用户信息…');
       const info = await cxLogin.getUserInfo('');
       if (!info.ok || !info.user) {
-        this.setData({ qrTip: '获取用户信息失败，请改用密码登录' });
+        this.setData({ qrTip: '扫码已确认，但用户信息取不到，请改用密码登录' });
+        this.appendLog('✗ 扫码后取用户信息失败（授权过了，说明码是有效的）');
         return;
       }
       store.addAccount(info.user);
       store.setCurrentSession(info.user.uid);
+      this.appendLog('② 学习通扫码登录成功：' + info.user.name);
       wx.showToast({ title: '扫码登录成功', icon: 'success' });
       this.closeLogin();
+      wx.navigateTo({ url: '/pages/courses/courses' });
     }, 2000);
+  },
+
+  // 二维码图片加载失败：<image> 走的是网络图，域名没放行或服务端拦截时是白块
+  onQRImageError() {
+    this.appendLog('✗ 二维码图片加载失败（白块）。点下面「诊断这张码」看第 2 步结果');
+    this.setData({ qrTip: '二维码图没加载出来，可点下方「诊断这张码」' });
+  },
+
+  // 扫码诊断：把「拿码 → 下图 → 查状态」三步的真实返回写进日志
+  async onQRDiagnose() {
+    this.appendLog('===== 扫码诊断开始 =====');
+    const t0 = Date.now();
+    const data = await cxLogin.getQRCodeData('');
+    this.appendLog('1 拿码 refreshQRCode：耗时 ' + (Date.now() - t0) + 'ms，' + (data && data.uuid ? 'uuid=' + String(data.uuid).slice(0, 8) + '…' : '没拿到 uuid'));
+    if (!data || !data.uuid) {
+      this.appendLog('=> 结论：第 1 步就失败，是网络/域名/风控问题，不是扫码问题');
+      return;
+    }
+
+    const url = cxLogin.getQRImageUrl(data.uuid);
+    await new Promise((resolve) => {
+      wx.downloadFile({
+        url: url,
+        success: (r) => {
+          this.appendLog('2 二维码图：status=' + r.statusCode + (r.statusCode === 200 ? '（图能下到，白块是 <image> 渲染问题）' : '（服务端没给图）'));
+          resolve();
+        },
+        fail: (e) => {
+          this.appendLog('2 二维码图：下载失败 ' + ((e && e.errMsg) || '') + '（域名没放行就是这条）');
+          resolve();
+        },
+      });
+    });
+
+    const st = await cxLogin.checkQRAuthStatus(data.uuid, data.enc);
+    this.appendLog('3 查状态 getauthstatus：done=' + st.done + ' raw=' + (st.raw || '(空)'));
+    this.appendLog('===== 扫码诊断结束，点右上「复制日志」发我 =====');
   },
 
   stopQRPolling() {
@@ -554,5 +623,18 @@ Page({
   clearLog() {
     log.clear();
     this.refreshLogs();
+  },
+
+  // 复制日志：设置页和登录页都走这里，保证复制出来的是可读文本
+  copyLogs() {
+    const lines = log.textTail(120);
+    if (lines.length === 0) {
+      wx.showToast({ title: '暂无日志', icon: 'none' });
+      return;
+    }
+    wx.setClipboardData({
+      data: lines.join('\n'),
+      success: () => wx.showToast({ title: '已复制，直接发我', icon: 'none' }),
+    });
   },
 });

@@ -99,15 +99,16 @@
       <!-- 雨课堂扫码 -->
       <block wx:if="{{platform === 'yuketang' && rcLoginMode === 'qr'}}">
         <view class="hint">{{rcQrTip}}</view>
-        <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress />
+        <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onRCQRImageError" />
         <view class="hint">二维码每 30 秒自动换一张。长按可保存，用雨课堂 App 扫码；若雨课堂里没有扫码入口，切回「密码」或「验证码」。</view>
       </block>
 
       <!-- 学习通扫码 -->
       <block wx:if="{{platform === 'chaoxing' && qrMode}}">
         <view class="hint">{{qrTip}}</view>
-        <image wx:if="{{qrImage}}" class="qr-image" src="{{qrImage}}" mode="aspectFit" show-menu-by-longpress />
+        <image wx:if="{{qrImage}}" class="qr-image" src="{{qrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onQRImageError" />
         <view class="hint">同机登录最快的方式：长按保存这张码 → 打开学习通 App → 扫一扫 → 右下角「相册」选图 → 确认登录。有第二块屏幕时，直接在另一台设备用学习通扫这张码更快。</view>
+        <button class="btn btn-outline" bindtap="onQRDiagnose">诊断这张码</button>
         <button class="btn btn-outline" bindtap="toggleQR">改用密码登录（推荐）</button>
       </block>
 
@@ -185,6 +186,7 @@
     <view class="card" wx:if="{{logs.length > 0}}">
       <view class="section-title-row">
         <text class="section-title">日志</text>
+        <text class="tag tag-grey" bindtap="copyLogs">复制</text>
         <text class="tag tag-grey" bindtap="clearLog">清空</text>
       </view>
       <view class="log">
@@ -196,6 +198,7 @@
   <view class="card" wx:if="{{mode === 'list' && logs.length > 0}}">
     <view class="section-title-row">
       <text class="section-title">最近日志</text>
+      <text class="tag tag-grey" bindtap="copyLogs">复制</text>
       <text class="tag tag-grey" bindtap="clearLog">清空</text>
     </view>
     <view class="log">

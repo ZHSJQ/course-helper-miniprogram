@@ -162,7 +162,18 @@ async function getQRCodeData(userId) {
     headers: headers(),
     userId: userId || '',
   });
-  if (!res.ok || !res.data) return null;
+  if (!res.ok || !res.data) {
+    log.warn(
+      'refreshQRCode 失败：status=' + (res.statusCode || 0) + ' ' + (res.error || '') +
+        ' body=' + String(res.raw || '').replace(/\s+/g, ' ').slice(0, 120)
+    );
+    return null;
+  }
+  if (!res.data.uuid) {
+    log.warn('refreshQRCode 无 uuid：body=' + JSON.stringify(res.data).slice(0, 120));
+    return null;
+  }
+  log.info('refreshQRCode 成功：uuid=' + String(res.data.uuid).slice(0, 8) + '…');
   return res.data;
 }
 
@@ -171,7 +182,10 @@ function getQRImageUrl(uuid) {
   return PASSPORT + '/createqr?uuid=' + uuid + '&fid=-1&type=3';
 }
 
-// 轮询扫码授权状态。返回 {done, data}
+// 轮询扫码授权状态。返回 {done, data, raw}
+// 等待期间服务端会回 status=false，不打印每次，只在内容变化/成功时记一条，避免日志被刷掉。
+let lastAuthRaw = '';
+
 async function checkQRAuthStatus(uuid, enc) {
   const res = await http.request({
     url: PASSPORT + '/getauthstatus/v2',
@@ -186,9 +200,20 @@ async function checkQRAuthStatus(uuid, enc) {
     headers: headers(),
     userId: '',
   });
-  if (!res.ok || !res.data) return { done: false, data: null };
+  if (!res.ok || !res.data) {
+    log.warn(
+      'getauthstatus 失败：status=' + (res.statusCode || 0) + ' ' + (res.error || '') +
+        ' body=' + String(res.raw || '').replace(/\s+/g, ' ').slice(0, 120)
+    );
+    return { done: false, data: null, raw: '' };
+  }
   const done = res.data.status === true || res.data.result === 1;
-  return { done: done, data: res.data };
+  const raw = JSON.stringify(res.data).slice(0, 200);
+  if (done || raw !== lastAuthRaw) {
+    log.info('getauthstatus：' + raw);
+    lastAuthRaw = raw;
+  }
+  return { done: done, data: res.data, raw: raw };
 }
 
 module.exports = {
