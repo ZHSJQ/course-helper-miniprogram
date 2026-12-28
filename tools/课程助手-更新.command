@@ -47,7 +47,15 @@ fi
 echo "项目目录：$TARGET"
 echo
 
-if [ -d "$TARGET/.git" ] && git -C "$TARGET" remote get-url origin >/dev/null 2>&1; then
+READY=0
+if [ -d "$TARGET/.git" ] \
+   && git -C "$TARGET" remote get-url origin >/dev/null 2>&1 \
+   && git -C "$TARGET" rev-parse --verify HEAD >/dev/null 2>&1 \
+   && git -C "$TARGET" rev-parse --verify origin/main >/dev/null 2>&1; then
+  READY=1
+fi
+
+if [ "$READY" -eq 1 ]; then
   echo "→ 已接入仓库，执行 git pull"
   git -C "$TARGET" pull --ff-only origin main
   RESULT=$?
