@@ -52,7 +52,6 @@
     <view class="grab"></view>
     <scroll-view class="login-body" scroll-y enhanced show-scrollbar="{{false}}">
       <block wx:if="{{stage === 'server'}}">
-<block wx:if="{{stage === 'server'}}">
     <view class="onb">
       <view class="seg seg-platform">
         <view class="seg-item {{platform === 'yuketang' ? 'seg-on' : ''}}" data-platform="yuketang" bindtap="switchPlatform">雨课堂</view>
@@ -118,7 +117,6 @@
     </view>
       </block>
       <block wx:else>
-<block wx:elif="{{stage === 'login'}}">
     <view class="onb">
       <view class="login-head">
         <view class="login-icon">{{platform === 'yuketang' ? '雨' : '通'}}</view>
@@ -259,16 +257,6 @@
       <view class="onb-link" bindtap="backToServer">‹ 返回选择服务器</view>
     </view>
 
-    <view class="card" wx:if="{{logs.length > 0}}">
-      <view class="section-title-row">
-        <text class="section-title">日志</text>
-        <text class="tag tag-grey" bindtap="copyLogs">复制</text>
-        <text class="tag tag-grey" bindtap="clearLog">清空</text>
-      </view>
-      <view class="log">
-        <text class="log-line {{item.level}}" wx:for="{{logs}}" wx:key="id">{{item.time}} {{item.text}}</text>
-      </view>
-    </view>
       </block>
       <view class="sheet-safe"></view>
     </scroll-view>

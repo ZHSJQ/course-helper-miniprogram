@@ -124,7 +124,43 @@ appJson.pages.forEach((page) => {
   });
 });
 
-// 4. 所有 JSON 配置可解析
+// 4. WXML 标签必须闭合（微信开发者工具会直接编译失败的那类错误）
+wxmlFiles.forEach((file) => {
+  const src = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const stack = [];
+  const re = /<(\/?)([a-zA-Z-]+)([^>]*?)(\/?)>/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const closing = m[1] === '/';
+    const tag = m[2];
+    const selfClose = m[4] === '/';
+    if (selfClose) continue;
+    if (!closing) {
+      stack.push({ tag, index: m.index });
+    } else {
+      const top = stack.pop();
+      if (!top || top.tag !== tag) {
+        const line = src.slice(0, m.index).split('\n').length;
+        problems.push(
+          path.relative(ROOT, file) + ' 第 ' + line + ' 行 </' + tag + '> 不匹配' +
+            (top ? '（期望 </' + top.tag + '>）' : '（没有对应的开始标签）')
+        );
+        return;
+      }
+    }
+  }
+  if (stack.length) {
+    const left = stack[stack.length - 1];
+    const line = src.slice(0, left.index).split('\n').length;
+    problems.push(path.relative(ROOT, file) + ' 第 ' + line + ' 行 <' + left.tag + '> 没有闭合');
+  }
+  // wx:elif / wx:else 不能挂在 wx:else 后面
+  if (/wx:else[^>]*>\s*<block[^>]*wx:elif/.test(src)) {
+    problems.push(path.relative(ROOT, file) + ' 出现 wx:else 后紧跟 wx:elif 的写法');
+  }
+});
+
+// 5. 所有 JSON 配置可解析
 jsonFiles.forEach((file) => {
   try {
     JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -133,7 +169,7 @@ jsonFiles.forEach((file) => {
   }
 });
 
-// 5. API 层导出的函数都在
+// 6. API 层导出的函数都在
 const apiFiles = files.filter((f) => f.includes('/api/') && f.endsWith('.js'));
 apiFiles.forEach((file) => {
   const mod = require(file);
