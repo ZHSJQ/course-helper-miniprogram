@@ -62,7 +62,7 @@ Page({
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     this.setData({
       statusBar: (info && info.statusBarHeight) || 20,
-      canBack: getCurrentPages().length > 1,
+      canBack: typeof getCurrentPages === 'function' && getCurrentPages().length > 1,
     });
     this.refreshHi();
     this.setData({

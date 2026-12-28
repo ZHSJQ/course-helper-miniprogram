@@ -60,6 +60,7 @@ let captured = null;
 global.Page = (options) => {
   captured = options;
 };
+global.getCurrentPages = () => [{ route: 'pages/index/index' }, { route: 'pages/courses/courses' }];
 global.getApp = () => ({ globalData: {} });
 global.App = () => {};
 
