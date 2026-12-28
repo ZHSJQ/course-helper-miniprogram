@@ -1,11 +1,12 @@
 <view class="page">
   <!-- ================= 顶部渐变区 ================= -->
-  <view class="hero">
+  <view class="hero" style="padding-top:{{statusBar + 20}}px">
     <view class="orb orb-a"></view>
     <view class="orb orb-b"></view>
     <view class="orb orb-c"></view>
 
     <view class="brand-row">
+      <view class="back" wx:if="{{canBack}}" bindtap="goBack" hover-class="back-hover">‹</view>
       <view class="brand">
         <view class="brand-logo">课</view>
         <view class="brand-text">
@@ -35,7 +36,7 @@
   <!-- ================= 身份条 ================= -->
   <view class="id-row">
     <view class="id-main">
-      <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> ☾</text></view>
+      <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> 🌙</text></view>
       <view class="chips">
         <view class="chip chip-dot">已连接{{platformLabel}}</view>
         <view class="chip" wx:if="{{hasLive}}">{{courses.length}} 堂课进行中</view>

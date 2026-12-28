@@ -128,7 +128,7 @@
 }
 
 .server-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   align-self: center;
@@ -299,4 +299,9 @@
 .shield-text {
   color: #16a34a;
   font-size: 21rpx;
+}
+
+.server-line {
+  margin-top: 12rpx;
+  text-align: center;
 }

@@ -46,6 +46,21 @@
   align-items: center;
   justify-content: space-between;
 }
+.back {
+  width: 56rpx;
+  height: 56rpx;
+  margin-right: 12rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 40rpx;
+  line-height: 50rpx;
+  text-align: center;
+}
+.back-hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
 .brand {
   display: flex;
   align-items: center;

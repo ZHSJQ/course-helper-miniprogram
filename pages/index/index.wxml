@@ -81,10 +81,12 @@
       </view>
 
       <!-- 雨课堂服务器 -->
-      <view wx:if="{{platform === 'yuketang'}}" class="server-pill" bindtap="openServerSheet" hover-class="server-pill-hover">
-        <text class="server-pill-icon">◎</text>
-        <text class="server-pill-name">{{rcServerLabel}}</text>
-        <text class="server-pill-change">更换 ›</text>
+      <view wx:if="{{platform === 'yuketang'}}" class="server-line">
+        <view class="server-pill" bindtap="openServerSheet" hover-class="server-pill-hover">
+          <text class="server-pill-icon">◎</text>
+          <text class="server-pill-name">{{rcServerLabel}}</text>
+          <text class="server-pill-change">更换 ›</text>
+        </view>
       </view>
 
       <!-- 雨课堂登录方式 -->

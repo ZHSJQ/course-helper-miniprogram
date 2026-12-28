@@ -42,6 +42,8 @@ Page({
     hi: null,
     initial: '课',
     hasLive: false,
+    statusBar: 20,
+    canBack: false,
     nowTitle: '正在获取课程…',
     notice: {},
     noticeList: [],
@@ -57,6 +59,11 @@ Page({
   },
 
   onLoad() {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    this.setData({
+      statusBar: (info && info.statusBarHeight) || 20,
+      canBack: getCurrentPages().length > 1,
+    });
     this.refreshHi();
     this.setData({
       notice: changelog.latest() || {},
@@ -237,6 +244,14 @@ Page({
         '&courseName=' +
         encodeURIComponent(course.name || ''),
     });
+  },
+
+  goBack() {
+    if (this.data.canBack) {
+      wx.navigateBack();
+      return;
+    }
+    wx.reLaunch({ url: '/pages/index/index' });
   },
 
   goSettings() {
