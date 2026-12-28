@@ -103,14 +103,14 @@ Page({
   },
 
   // 雨课堂扫码登录：微信开放平台扫码（和浏览器里能登进去的是同一条链路）
-  async startRCQRLogin() {
+  async startWechatQRLogin() {
     this.stopRCQRPolling();
     // 每次扫码生成一个「批次号」，旧轮询循环看到批次变了就自己退出
     const run = (this._rcRun || 0) + 1;
     this._rcRun = run;
     this._rcFinishing = false;
     this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
-    this.appendLog('— 雨课堂扫码：微信授权 —');
+    this.appendLog('— 雨课堂扫码：微信授权码（需第二块屏）—');
     const qr = await yuketang.getWechatQR();
     if (this._rcRun !== run) return;
     if (!qr) {
@@ -125,11 +125,11 @@ Page({
       rcQrImage: qr.image,
       rcQrTip: '长按保存，用微信「扫一扫 → 相册」识别这张码，再点确认登录',
     });
-    this.pollRCQR(run);
+    this.pollWechatQR(run);
   },
 
   // 微信侧是长轮询（约 25 秒一回），不是自己定时问
-  async pollRCQR(run) {
+  async pollWechatQR(run) {
     let rounds = 0;
     while (this._rcQrActive && this._rcRun === run) {
       rounds += 1;
@@ -163,8 +163,67 @@ Page({
       // 408 = 还没扫；连问三轮还这样，就当这张码过期，换一张
       if (r.errcode === '408' && rounds % 3 === 0) {
         this.appendLog('码可能过期，换新一张');
-        this.startRCQRLogin();
+        this.startWechatQRLogin();
         return;
+      }
+    }
+  },
+
+  // 原版同款：GET pre-info 拿公众号二维码，再 POST /user/login {token} 长轮询
+  async startRCQRLogin() {
+    this.stopRCQRPolling();
+    const run = (this._rcRun || 0) + 1;
+    this._rcRun = run;
+    this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
+    this.appendLog('— 雨课堂扫码：公众号码（原版同款）—');
+    const qr = await yuketang.getLoginQRCode();
+    if (this._rcRun !== run) return;
+    if (!qr || !qr.token || !qr.image) {
+      this.setData({ rcQrTip: '取码失败；可切「密码」或「用剪贴板会话登录」' });
+      this.appendLog('✗ pre-info 没拿到 token/图片');
+      return;
+    }
+    this._rcToken = qr.token;
+    this._rcQrActive = true;
+    this.setData({
+      rcQrImage: qr.image,
+      rcQrTip: '先「保存二维码到相册」，再用微信「扫一扫 → 相册」选中它，公众号回复「已成功登录雨课堂客户端」即成功',
+    });
+    this.pollRCQR(run);
+  },
+
+  async pollRCQR(run) {
+    let rounds = 0;
+    while (this._rcQrActive && this._rcRun === run) {
+      rounds += 1;
+      if (rounds > 8) {
+        this.stopRCQRPolling();
+        this.setData({ rcQrTip: '等太久没扫，点「换一张」重来' });
+        this.appendLog('✗ 轮询 8 轮仍未确认，已停止');
+        return;
+      }
+      const r = await yuketang.loginQRCode(this._rcToken);
+      if (this._rcRun !== run) return;
+      this.appendLog(
+        '轮询第' + rounds + '次：' + (r.ok ? '已确认' : 'code=' + (r.code || '-') + (r.message ? ' ' + r.message : ''))
+      );
+      if (r.ok) {
+        this.stopRCQRPolling();
+        this._rcLoginData = r.data || null;
+        this.appendLog(
+          '登录接口已返回：' + (this._rcLoginData ? Object.keys(this._rcLoginData).join(',') : '空')
+        );
+        this.setData({ rcQrTip: '已确认，正在取账号信息…' });
+        this.finishYuketangLogin('');
+        return;
+      }
+      // 50001 是「没人扫或没确认」的超时，换一张码继续等（原版同样处理）
+      const nq = await yuketang.getLoginQRCode();
+      if (this._rcRun !== run) return;
+      if (nq && nq.token && nq.image) {
+        this._rcToken = nq.token;
+        this.setData({ rcQrImage: nq.image, rcQrTip: '二维码已刷新，请重新保存后再扫' });
+        this.appendLog('超时，已换新码');
       }
     }
   },
@@ -227,8 +286,13 @@ Page({
       await this.sleep(1200);
       user = await yuketang.getUserInfo('');
     }
+    // 兜底：登录接口本身可能已经把用户资料带回来了
+    if (!user && this._rcLoginData) {
+      user = this.userFromLoginData(this._rcLoginData);
+      if (user) this.appendLog('用登录接口返回的资料兜底成功');
+    }
     if (!user) {
-      this.setData({ rcQrTip: '登录已确认，但用户信息未取到；可切回密码登录再试' });
+      this.setData({ rcQrTip: '登录已确认，但用户信息未取到；可切「用剪贴板会话登录」' });
       this.appendLog('✗ 扫码登录后取用户信息失败');
       return;
     }
@@ -282,6 +346,24 @@ Page({
       return;
     }
     await this.finishYuketangCookieLogin(user);
+  },
+
+  // 从登录接口返回体里抠出用户资料（字段名各版本不一，做兼容）
+  userFromLoginData(data) {
+    if (!data) return null;
+    const p = data.user_profile || data.user || data;
+    const uid = p.user_id || p.userId || p.uid || p.id;
+    if (!uid) return null;
+    return {
+      uid: String(uid),
+      name: p.name || p.nickname || p.nick_name || '未知用户',
+      avatar: p.avatar || p.avatar_96 || '',
+      phone: p.phone_number || p.phone || '',
+      school: p.school || '',
+      platform: 'yuketang',
+      deviceInfo: null,
+      status: true,
+    };
   },
 
   readClipboard() {

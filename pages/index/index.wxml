@@ -101,9 +101,11 @@
         <view class="hint">{{rcQrTip}}</view>
         <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onRCQRImageError" />
         <button wx:if="{{rcQrImage}}" class="btn btn-primary" bindtap="saveRCQRToAlbum">保存二维码到相册</button>
-        <button class="btn btn-primary" bindtap="onRCCookieLogin">用剪贴板会话登录（推荐）</button>
         <button class="btn btn-outline" bindtap="startRCQRLogin">换一张</button>
-        <view class="hint">微信授权码只能被摄像头拍到，不支持相册识别（微信硬限制），单机没法自己扫自己。请在电脑上登录雨课堂后复制会话，回到这里点「用剪贴板会话登录」；有第二块屏幕时才建议走扫码。</view>
+        <button class="btn btn-outline" bindtap="startWechatQRLogin">微信授权码（需第二块屏）</button>
+        <button class="btn btn-primary" bindtap="onRCCookieLogin">用剪贴板会话登录</button>
+        <view class="hint">这张是公众号码：存到相册后，微信「扫一扫 → 右上角相册」选中它，公众号里回一句「已成功登录雨课堂客户端」就成功了（原版客户端就是这条路）。</view>
+        <view class="hint">若上面这张被微信拒收（提示"仅支持摄像头识别"），说明拿到的是微信授权码，只能被摄像头拍；单机请改用「用剪贴板会话登录」。</view>
       </block>
 
       <!-- 学习通扫码 -->
