@@ -1,0 +1,28 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">鹊助手服务条款</view>
+    <view class="meta">
+      <view class="meta-row"><text class="meta-k">生效日期</text><text class="meta-v">{{effective}}</text></view>
+      <view class="meta-row"><text class="meta-k">上一次修订</text><text class="meta-v">{{revised}}</text></view>
+      <view class="meta-row"><text class="meta-k">服务提供方</text><text class="meta-v">{{provider}}</text></view>
+      <view class="meta-row"><text class="meta-k">适用范围</text><text class="meta-v">{{scope}}</text></view>
+    </view>
+    <view class="summary">这份条款写的是这个项目真实怎么运作：代码跑在你手机里，请求直连学习通与雨课堂，作者没有服务器、不加广告、源码公开。请你先读完再用；不同意就别用。</view>
+  </view>
+
+  <view class="card" wx:for="{{sections}}" wx:key="no">
+    <view class="sec-head">
+      <text class="sec-no">{{item.no}}</text>
+      <text class="sec-title">{{item.title}}</text>
+    </view>
+    <view class="block" wx:for="{{item.items}}" wx:for-item="it" wx:key="h">
+      <view class="block-h">{{it.h}}</view>
+      <view class="block-p">{{it.p}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sign">鹊助手项目作者</view>
+    <view class="sign-date">{{effective}} 制定并生效</view>
+  </view>
+</view>

@@ -38,6 +38,10 @@ Page({
     wx.navigateTo({ url: '/pages/privacy/privacy' });
   },
 
+  goTerms() {
+    wx.navigateTo({ url: '/pages/terms/terms' });
+  },
+
   goAccounts() {
     wx.navigateTo({ url: '/pages/index/index?stage=accounts' });
   },

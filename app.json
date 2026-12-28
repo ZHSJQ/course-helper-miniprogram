@@ -10,7 +10,8 @@
     "pages/rcSign/rcSign",
     "pages/settings/settings",
     "pages/courseSettings/courseSettings",
-    "pages/privacy/privacy"
+    "pages/privacy/privacy",
+    "pages/terms/terms"
   ],
   "window": {
     "navigationBarTitleText": "鹊助手",
