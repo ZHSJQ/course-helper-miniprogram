@@ -24,9 +24,9 @@
     </view>
 
     <view class="quote">
-      <view class="quote-text">{{hi.bless || '今天也慢慢来，来得及。'}}</view>
+      <view class="quote-text">{{quote || '今天也慢慢来，来得及。'}}</view>
       <view class="quote-foot">
-        <text class="quote-author">—— 今日一句 · {{hi.dateText || ''}}</text>
+        <text class="quote-author">—— 一分钟一句 · {{hi.dateText || ''}}</text>
         <text class="quote-refresh" bindtap="changeBless" hover-class="quote-refresh-hover">⟳ 换一句</text>
       </view>
     </view>

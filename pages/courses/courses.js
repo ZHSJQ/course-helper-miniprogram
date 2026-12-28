@@ -97,6 +97,7 @@ Page({
     platformLabel: '学习通',
     user: null,
     callName: '同学',
+    quote: '',
     avatar: '',
     courses: [],
     loading: false,
@@ -133,21 +134,46 @@ Page({
 
   onShow() {
     this.refreshHi();
+    this.startQuoteTimer();
     // 登录状态可能在上一个页面变了（登录成功 / 删掉账号），这里对齐一次
     const logged = !!store.getCurrentUser();
     if (logged === this.data.guest) this.loadCourses();
   },
 
-  // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
-  refreshHi() {
-    this.setData({ hi: day.getDayInfo() });
+  onHide() {
+    this.stopQuoteTimer();
   },
 
-  // 点「换一句」：同一天里也能换，但不会换回上一句
+  onUnload() {
+    this.stopQuoteTimer();
+  },
+
+  // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
+  refreshHi() {
+    const hi = day.getDayInfo();
+    // 已经有语录就保留（用户可能刚翻过），没有才用当天的第一句（节日当天就是节日祝福）
+    this.setData({ hi: hi, quote: this.data.quote || hi.bless });
+  },
+
+  // 每分钟换一条语录：只在页面可见时跑，切走就停，别在后台空转
+  startQuoteTimer() {
+    this.stopQuoteTimer();
+    this._quoteTimer = setInterval(() => {
+      this.setData({ quote: day.nextQuote(this.data.quote) });
+    }, 60000);
+  },
+
+  stopQuoteTimer() {
+    if (this._quoteTimer) {
+      clearInterval(this._quoteTimer);
+      this._quoteTimer = null;
+    }
+  },
+
+  // 点「换一句」：立刻换，并且把一分钟的计时重新起算
   changeBless() {
-    const hi = Object.assign({}, this.data.hi || {});
-    hi.bless = day.nextBless(hi.bless);
-    this.setData({ hi: hi });
+    this.setData({ quote: day.nextQuote(this.data.quote) });
+    this.startQuoteTimer();
   },
 
   toggleNotice() {
