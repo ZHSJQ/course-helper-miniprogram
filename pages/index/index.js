@@ -98,8 +98,17 @@ Page({
   onRcMode(e) {
     const mode = e.currentTarget.dataset.m;
     this.stopRCQRPolling();
-    this.setData({ rcLoginMode: mode, code: '', rcQrImage: '', rcQrTip: '' });
-    if (mode === 'qr') this.startRCQRLogin();
+    this.setData({ rcLoginMode: mode, code: '' });
+    if (mode === 'qr') {
+      // 手里已有未过期的码就继续用它：重新取码会让相册里那张立刻作废
+      const fresh = this._rcToken && this.data.rcQrImage && Date.now() - (this._rcBornAt || 0) < 4 * 60 * 1000;
+      if (fresh) {
+        this.setData({ rcQrTip: '这张码仍然有效，直接保存后扫码即可' });
+        if (!this._rcQrActive) this.pollRCQR(this._rcRun);
+      } else {
+        this.startRCQRLogin();
+      }
+    }
   },
 
   // 雨课堂扫码登录：微信开放平台扫码（和浏览器里能登进去的是同一条链路）
@@ -171,6 +180,8 @@ Page({
 
   // 原版同款：GET pre-info 拿公众号二维码，再 POST /user/login {token} 长轮询
   async startRCQRLogin() {
+    if (this._rcFetching) return; // 并发取码会让手里的码作废，直接忽略
+    this._rcFetching = true;
     this.stopRCQRPolling();
     const run = (this._rcRun || 0) + 1;
     this._rcRun = run;
@@ -179,6 +190,7 @@ Page({
     // 清掉上一次流程残留的会话：取码和轮询必须在同一个会话里，否则公众号那边对不上号
     store.clearCookies('');
     const qr = await yuketang.getLoginQRCode();
+    this._rcFetching = false;
     if (this._rcRun !== run) return;
     if (!qr || !qr.token || !qr.image) {
       this.setData({ rcQrTip: '取码失败；可切「密码」或「用剪贴板会话登录」' });
@@ -186,10 +198,12 @@ Page({
       return;
     }
     this._rcToken = qr.token;
+    this._rcBornAt = Date.now();
     this._rcQrActive = true;
+    this.appendLog('取到新码，token 尾号 ' + String(qr.token).slice(-6) + '（扫这张才有效）');
     this.setData({
       rcQrImage: qr.image,
-      rcQrTip: '先「保存二维码到相册」，再用微信「扫一扫 → 相册」选中它，公众号回复「已成功登录雨课堂客户端」即成功',
+      rcQrTip: '先「保存二维码到相册」，再用微信「扫一扫 → 相册」选中它（这张码 5 分钟内有效，扫完别换码）',
     });
     this.pollRCQR(run);
   },
@@ -207,7 +221,8 @@ Page({
       const r = await yuketang.loginQRCode(this._rcToken);
       if (this._rcRun !== run) return;
       this.appendLog(
-        '轮询第' + rounds + '次：' + (r.ok ? '已确认' : 'code=' + (r.code || '-') + (r.message ? ' ' + r.message : ''))
+        '轮询第' + rounds + '次（token ' + String(this._rcToken).slice(-6) + '）：' +
+          (r.ok ? '已确认' : 'code=' + (r.code || '-') + (r.message ? ' ' + r.message : ''))
       );
       if (r.ok) {
         this.stopRCQRPolling();
@@ -251,8 +266,16 @@ Page({
     }
     const dl = await http.download(url, '');
     if (!dl.ok || !dl.path) {
-      this.appendLog('雨课堂二维码下载失败 status=' + (dl.statusCode || 0));
-      wx.showToast({ title: '下载失败，长按图片试试', icon: 'none' });
+      this.appendLog(
+        '雨课堂二维码下载失败 status=' + (dl.statusCode || 0) +
+          ' err=' + String(dl.error || '').slice(0, 60) +
+          '（若是域名问题，需在后台把 mp.weixin.qq.com 加入 downloadFile 合法域名）'
+      );
+      wx.showModal({
+        title: '存相册失败',
+        content: '长按上方二维码图片，选「保存图片」也可以；若提示域名不合法，请把 mp.weixin.qq.com 加到后台 downloadFile 域名。',
+        showCancel: false,
+      });
       return;
     }
     wx.saveImageToPhotosAlbum({
