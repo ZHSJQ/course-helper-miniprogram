@@ -92,7 +92,15 @@ node scripts/smoke.js   # 冒烟测试，模拟接口应答跑通主要链路
    - 第 3 步 `raw` 里能看到服务端到底回的是什么状态。
 3. **复制**（日志区右上角）：把日志复制成纯文本发出来，别再截图。
 
-雨课堂扫码同理：二维码是 base64 内联图，不会白块；轮询日志会打印 `code` 和耗时，秒回说明是错误而不是「还没扫码」。
+雨课堂扫码走的是**微信开放平台授权**，与浏览器里能登录的那条链路一致：
+
+1. `POST /api/v3/user/login/wechat-auth-param` 拿 `appId / state`；
+2. `GET open.weixin.qq.com/connect/qrconnect?...&f=xml` 拿 `uuid`；
+3. 二维码图 `https://open.weixin.qq.com/connect/qrcode/{uuid}`（JPEG）；
+4. 长轮询 `https://lp.open.weixin.qq.com/connect/l/qrconnect?uuid=`，返回 `wx_errcode`（408 未扫 / 404 待确认 / 405 已确认 / 402 取消）；
+5. 拿到 `wx_code` 后 `GET /api/v3/user/login/wechat-web-callback?code&state` 换会话（302 下发 Cookie）。
+
+原来的 `pre-info` 二维码是**公众号 H5 的码**，扫完还要在微信里再登一次，而且那条会话不会绑到轮询的 token 上（实测一直 `50001 SCAN_QR_CODE_TIMEOUT`），已弃用。
 
 ## 安全提醒
 

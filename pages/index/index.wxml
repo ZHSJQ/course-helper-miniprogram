@@ -100,7 +100,9 @@
       <block wx:if="{{platform === 'yuketang' && rcLoginMode === 'qr'}}">
         <view class="hint">{{rcQrTip}}</view>
         <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onRCQRImageError" />
-        <view class="hint">二维码每 30 秒自动换一张。长按可保存，用雨课堂 App 扫码；若雨课堂里没有扫码入口，切回「密码」或「验证码」。</view>
+        <button wx:if="{{rcQrImage}}" class="btn btn-primary" bindtap="saveRCQRToAlbum">保存二维码到相册</button>
+        <button class="btn btn-outline" bindtap="startRCQRLogin">换一张</button>
+        <view class="hint">这是微信授权码：存到相册后，用微信「扫一扫 → 相册」选中它，在微信里点「确认登录」即可。小程序没法扫自己屏幕，所以要走相册这一步。</view>
       </block>
 
       <!-- 学习通扫码 -->

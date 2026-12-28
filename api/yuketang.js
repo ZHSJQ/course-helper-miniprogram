@@ -134,6 +134,97 @@ async function loginQRCode(token) {
   return { ok: false, code: res.data.code, message: res.data.msg || '' };
 }
 
+// ------------------------------------------------ 扫码登录（微信开放平台）
+// 与「浏览器里能登进去」的是同一条链路：拿 state → 取微信扫码 uuid → 轮询授权 →
+// 回调换取会话。原来的 pre-info 二维码是公众号 H5 的码，扫完还要在微信里
+// 再登一次，且那条会话不会绑到我们轮询的 token 上（实测一直 50001 超时）。
+
+async function getWechatQR() {
+  const paramRes = await http.request({
+    url: baseUrl() + '/api/v3/user/login/wechat-auth-param',
+    method: 'POST',
+    body: {},
+    bodyType: 'json',
+    headers: headers(''),
+    userId: '',
+  });
+  if (!paramRes.ok || !paramRes.data || paramRes.data.code !== 0) {
+    log.warn('wechat-auth-param 失败：status=' + (paramRes.statusCode || 0) + ' body=' + String(paramRes.raw || '').slice(0, 120));
+    return null;
+  }
+  const d = paramRes.data.data || {};
+  if (!d.appId || !d.state || !d.redirectUri) {
+    log.warn('wechat-auth-param 字段缺失：' + JSON.stringify(d).slice(0, 120));
+    return null;
+  }
+
+  const redirect = d.redirectUri + '?path=%2Fauthorize%2Fwx-qrlogin%3Fsuccess%3D1';
+  const url =
+    'https://open.weixin.qq.com/connect/qrconnect?appid=' + encodeURIComponent(d.appId) +
+    '&scope=snsapi_login&redirect_uri=' + encodeURIComponent(redirect) +
+    '&state=' + encodeURIComponent(d.state) +
+    '&login_type=jssdk&self_redirect=true&f=xml';
+
+  const xmlRes = await http.request({ url: url, method: 'GET', userId: '', raw: true, timeout: 20000 });
+  const xml = String(xmlRes.raw || xmlRes.data || '');
+  const m = xml.match(/<uuid><!\[CDATA\[([^\]]+)\]\]><\/uuid>/);
+  if (!m) {
+    log.warn('qrconnect 没返回 uuid：' + xml.replace(/\s+/g, ' ').slice(0, 140));
+    return null;
+  }
+  const uuid = m[1];
+  log.info('微信扫码 uuid=' + uuid + '，域名=' + baseUrl());
+  return {
+    state: d.state,
+    uuid: uuid,
+    // 微信这边固定用这个地址出图，返回 JPEG
+    image: 'https://open.weixin.qq.com/connect/qrcode/' + uuid,
+  };
+}
+
+/**
+ * 长轮询扫码状态（服务端约 25 秒才回）。
+ * 返回 {errcode, code, done}
+ * errcode: 408 未扫 / 404 已扫待确认 / 405 已确认并带回 code / 402 已取消
+ */
+async function pollWechatQR(uuid) {
+  const res = await http.request({
+    url: 'https://lp.open.weixin.qq.com/connect/l/qrconnect?uuid=' + encodeURIComponent(uuid),
+    method: 'GET',
+    userId: '',
+    raw: true,
+    timeout: 30000,
+  });
+  const html = String(res.raw || res.data || '');
+  const codeMatch = html.match(/window\.wx_code='([^']+)'/);
+  const errMatch = html.match(/window\.wx_errcode=(\d+)/);
+  return {
+    errcode: errMatch ? String(errMatch[1]) : '',
+    code: codeMatch ? codeMatch[1] : '',
+    body: html.slice(0, 100),
+  };
+}
+
+// 用 code + state 换会话：服务端会 302 并下发 Cookie
+async function wechatCallback(state, code) {
+  const res = await http.request({
+    url: baseUrl() + '/api/v3/user/login/wechat-web-callback',
+    method: 'GET',
+    params: {
+      path: '/authorize/wx-qrlogin?success=1',
+      code: code,
+      state: state,
+    },
+    headers: headers(''),
+    userId: '',
+    raw: true,
+    timeout: 20000,
+  });
+  const cookies = store.getCookies('');
+  log.info('微信回调：status=' + (res.statusCode || 0) + '，Cookie 数=' + cookies.length);
+  return { ok: res.ok, cookies: cookies.length };
+}
+
 // 用户信息
 async function getUserInfo(userId) {
   const res = await http.request({
@@ -418,6 +509,9 @@ module.exports = {
   baseUrl: baseUrl,
   getLoginQRCode: getLoginQRCode,
   loginQRCode: loginQRCode,
+  getWechatQR: getWechatQR,
+  pollWechatQR: pollWechatQR,
+  wechatCallback: wechatCallback,
   wsUrl: wsUrl,
   token: token,
   login: login,

@@ -102,73 +102,108 @@ Page({
     if (mode === 'qr') this.startRCQRLogin();
   },
 
-  // 雨课堂扫码登录：pre-info 拿码 → 长轮询 /api/v3/user/login
+  // 雨课堂扫码登录：微信开放平台扫码（和浏览器里能登进去的是同一条链路）
   async startRCQRLogin() {
+    this.stopRCQRPolling();
     this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
-    this.appendLog('— 雨课堂扫码：请求二维码 —');
-    const qr = await yuketang.getLoginQRCode();
-    if (!qr || !qr.token) {
-      this.setData({ rcQrTip: '获取二维码失败，改用密码或验证码登录' });
-      this.appendLog('✗ 雨课堂 pre-info 没返回 token，看上面 warn 行');
+    this.appendLog('— 雨课堂扫码：微信授权 —');
+    const qr = await yuketang.getWechatQR();
+    if (!qr) {
+      this.setData({ rcQrTip: '获取二维码失败，先在微信里打不开就切「密码」登录' });
+      this.appendLog('✗ 拿不到微信扫码 uuid，看上面 warn 行');
       return;
     }
+    this._rcState = qr.state;
+    this._rcUuid = qr.uuid;
+    this._rcQrActive = true;
     this.setData({
       rcQrImage: qr.image,
-      rcQrTip: '用雨课堂 App 扫码确认登录（没有这个入口就切回密码）',
+      rcQrTip: '长按保存，用微信「扫一扫 → 相册」识别这张码，再点确认登录',
     });
-    this.appendLog('二维码已拿到，开始轮询授权状态');
-    this._rcQrToken = qr.token;
-    this._rcQrActive = true;
     this.pollRCQR();
   },
 
+  // 微信侧是长轮询（约 25 秒一回），不是自己定时问
   async pollRCQR() {
-    let expired = 0;
-    while (this._rcQrActive && this._rcQrToken) {
-      const t0 = Date.now();
-      let res = null;
-      try {
-        res = await yuketang.loginQRCode(this._rcQrToken);
-      } catch (e) {
-        this.appendLog('✗ 扫码轮询异常：' + ((e && e.message) || String(e)));
-      }
-      const cost = Date.now() - t0;
-      if (!this._rcQrActive) return;
-      this.appendLog('扫码轮询：code=' + (res && res.code !== undefined ? res.code : (res && res.ok ? 0 : '-')) + ' ' + ((res && res.message) || '') + ' ' + cost + 'ms');
-      if (res && res.ok) {
+    let rounds = 0;
+    while (this._rcQrActive) {
+      rounds += 1;
+      if (rounds > 8) {
         this.stopRCQRPolling();
-        this.setData({ rcQrTip: '扫码成功，正在获取账号信息…' });
-        this.appendLog('✓ 雨课堂已确认授权');
+        this.setData({ rcQrTip: '等太久没确认，点「扫码」重新取一张' });
+        this.appendLog('✗ 轮询 8 轮仍未授权，已停止');
+        return;
+      }
+      const r = await yuketang.pollWechatQR(this._rcUuid);
+      if (!this._rcQrActive) return;
+      this.appendLog('扫码状态：errcode=' + (r.errcode || '-') + (r.code ? '（已带回 code）' : ''));
+
+      if (r.code) {
+        const cb = await yuketang.wechatCallback(this._rcState, r.code);
+        if (!cb.ok || cb.cookies === 0) {
+          this.appendLog('⚠ 回调没拿到会话，Cookie 数=' + cb.cookies);
+        }
+        this.stopRCQRPolling();
+        this.setData({ rcQrTip: '已授权，正在取账号信息…' });
         this.finishYuketangLogin('');
         return;
       }
-      // 服务端正常长轮询要 30 秒才回；秒回说明是错误，先歇一下再问，别空转
-      if (cost < 3000) await this.sleep(2000);
-      if (!this._rcQrActive) return;
-      // 超时 / 失效：同一张码先再等一轮（扫完要点确认，30 秒常常不够）
-      expired += 1;
-      if (expired < 3 && this._rcQrActive) continue;
-      expired = 0;
-      if (!this._rcQrActive) return;
-      const qr = await yuketang.getLoginQRCode();
-      if (!qr || !qr.token) {
-        this.setData({ rcQrTip: '二维码刷新失败，请重试' });
-        this._rcQrActive = false;
+
+      if (r.errcode === '402') {
+        this.stopRCQRPolling();
+        this.setData({ rcQrTip: '你在微信里取消了授权，重新点「扫码」' });
         return;
       }
-      this._rcQrToken = qr.token;
-      this.setData({ rcQrImage: qr.image, rcQrTip: '二维码已刷新，请重新扫码' });
-      this.appendLog('二维码已换新一张');
+      // 408 = 还没扫；连问三轮还这样，就当这张码过期，换一张
+      if (r.errcode === '408' && rounds % 3 === 0) {
+        this.appendLog('码可能过期，换新一张');
+        this.startRCQRLogin();
+        return;
+      }
     }
-  },
-
-  sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
   },
 
   stopRCQRPolling() {
     this._rcQrActive = false;
     this._rcQrToken = '';
+  },
+
+  // 雨课堂二维码是远程 JPEG，先下载再存相册
+  async saveRCQRToAlbum() {
+    const url = this.data.rcQrImage;
+    if (!url) {
+      wx.showToast({ title: '二维码还没出来', icon: 'none' });
+      return;
+    }
+    const dl = await http.download(url, '');
+    if (!dl.ok || !dl.path) {
+      this.appendLog('雨课堂二维码下载失败 status=' + (dl.statusCode || 0));
+      wx.showToast({ title: '下载失败，长按图片试试', icon: 'none' });
+      return;
+    }
+    wx.saveImageToPhotosAlbum({
+      filePath: dl.path,
+      success: () => {
+        this.appendLog('雨课堂二维码已存相册');
+        wx.showToast({ title: '已存到相册', icon: 'success' });
+      },
+      fail: (e) => {
+        const msg = (e && e.errMsg) || '';
+        this.appendLog('存相册失败：' + msg);
+        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+          wx.showModal({
+            title: '需要相册权限',
+            content: '请在设置里允许「保存到相册」后重试。',
+            confirmText: '去设置',
+            success: (r) => {
+              if (r.confirm) wx.openSetting({});
+            },
+          });
+        } else {
+          wx.showToast({ title: '保存失败，长按图片试试', icon: 'none' });
+        }
+      },
+    });
   },
 
   // 雨课堂二维码是 base64 内联图，理论上不会加载失败；失败就是图本身坏了
