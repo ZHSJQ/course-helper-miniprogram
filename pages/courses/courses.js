@@ -175,7 +175,7 @@ Page({
     this.setData({ heroA: pickHeroPhoto(''), heroCur: 'a' });
     this.setData({
       notice: changelog.latest() || {},
-      noticeList: changelog.ENTRIES,
+      noticeList: changelog.rest(),
     });
     this.loadCourses();
   },
