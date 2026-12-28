@@ -173,4 +173,4 @@ GET  /v/course_meta/user_info      → 用上面下发的会话取用户资料
 
 ## 说明文档
 
-小程序内有《数据与隐私说明》和《服务条款》两个页面，内容逐条对应代码的实际行为（`pages/privacy/privacy.js`、`pages/terms/terms.js`）。改了行为记得同步改这两处。
+小程序内有《隐私权政策》和《服务条款》两个页面，内容逐条对应代码的实际行为（`pages/privacy/privacy.js`、`pages/terms/terms.js`）。改了行为记得同步改这两处。

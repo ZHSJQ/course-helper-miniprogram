@@ -124,7 +124,7 @@ Page({
   // 提交前统一检查协议勾选
   ensureAgree() {
     if (this.data.agree) return true;
-    wx.showToast({ title: '请先勾选《数据与隐私说明》', icon: 'none' });
+    wx.showToast({ title: '请先勾选《隐私权政策》与《服务条款》', icon: 'none' });
     return false;
   },
 

@@ -1,17 +1,28 @@
 <view class="page">
   <view class="card">
-    <view class="card-title">数据与隐私说明</view>
-    <view class="card-sub">下面每一条都对应代码真实做的事，不是模板条款。最后更新：{{updated}}。</view>
-    <view class="summary">数据只留在这台手机上；请求只发给你登录的那个课程平台，以及你自己填的 AI 接口。作者没有服务器，也看不到你的任何数据。</view>
+    <view class="card-title">鹊助手隐私权政策</view>
+    <view class="meta">
+      <view class="meta-row"><text class="meta-k">生效日期</text><text class="meta-v">{{effective}}</text></view>
+      <view class="meta-row"><text class="meta-k">上一次修订</text><text class="meta-v">{{revised}}</text></view>
+      <view class="meta-row"><text class="meta-k">服务提供方</text><text class="meta-v">{{provider}}</text></view>
+      <view class="meta-row"><text class="meta-k">适用范围</text><text class="meta-v">{{scope}}</text></view>
+    </view>
+    <view class="summary">本政策就本小程序处理个人信息的范围、目的、方式与你所享有的权利作出说明。本小程序不设服务器，相关信息均保存在你使用的设备中。请在使用前完整阅读；如不同意，请停止使用。</view>
   </view>
 
-  <view class="card" wx:for="{{sections}}" wx:key="title">
-    <view class="section-title">{{item.title}}</view>
-    <view class="para" wx:for="{{item.items}}" wx:for-item="line" wx:key="*this">{{line}}</view>
+  <view class="card" wx:for="{{sections}}" wx:key="no">
+    <view class="sec-head">
+      <text class="sec-no">{{item.no}}</text>
+      <text class="sec-title">{{item.title}}</text>
+    </view>
+    <view class="block" wx:for="{{item.items}}" wx:for-item="it" wx:key="h">
+      <view class="block-h">{{it.h}}</view>
+      <view class="block-p">{{it.p}}</view>
+    </view>
   </view>
 
   <view class="card">
-    <view class="section-title">一句话总结</view>
-    <view class="para">账号、Cookie、签到照片、日志都只在这台手机的本地存储里；你删账号、清数据或删掉小程序，它们就一起消失。没有任何一方能通过我在后台看到你的数据——因为根本没有这个后台。</view>
+    <view class="sign">鹊助手项目作者</view>
+    <view class="sign-date">{{effective}} 制定并生效</view>
   </view>
 </view>

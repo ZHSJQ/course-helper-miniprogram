@@ -100,8 +100,8 @@
 
   <view class="card">
     <view class="card-title">隐私与数据</view>
-    <view class="hint">说清这里存了什么、发到哪里、怎么删，以及有哪些风险；使用规则写在服务条款里。</view>
-    <button class="btn btn-outline" bindtap="goPrivacy">查看隐私与数据说明</button>
+    <view class="hint">个人信息如何处理见隐私权政策，使用规则见服务条款。</view>
+    <button class="btn btn-outline" bindtap="goPrivacy">查看隐私权政策</button>
     <button class="btn btn-outline" bindtap="goTerms">查看服务条款</button>
   </view>
 </view>

@@ -7,7 +7,7 @@
       <view class="meta-row"><text class="meta-k">服务提供方</text><text class="meta-v">{{provider}}</text></view>
       <view class="meta-row"><text class="meta-k">适用范围</text><text class="meta-v">{{scope}}</text></view>
     </view>
-    <view class="summary">这份条款写的是这个项目真实怎么运作：代码跑在你手机里，请求直连学习通与雨课堂，作者没有服务器、不加广告、源码公开。请你先读完再用；不同意就别用。</view>
+    <view class="summary">本条款约定你与本小程序开发者之间的权利义务，内容包括服务范围、使用规范、账号与数据安全、知识产权及免责事项。条款内容与代码的实际行为一致：本小程序完全运行于你的设备，请求直连学习通与雨课堂，不设服务器，不投放广告，源码公开。请在使用前完整阅读；如不同意，请停止使用。</view>
   </view>
 
   <view class="card" wx:for="{{sections}}" wx:key="no">
