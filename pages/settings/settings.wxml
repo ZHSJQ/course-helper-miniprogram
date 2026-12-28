@@ -97,4 +97,10 @@
     <button class="btn btn-outline" bindtap="clearCookies">清除所有 Cookie</button>
     <button class="btn btn-danger" bindtap="clearAll">清除全部数据</button>
   </view>
+
+  <view class="card">
+    <view class="card-title">隐私与数据</view>
+    <view class="hint">说清这里存了什么、发到哪里、怎么删，以及有哪些风险。</view>
+    <button class="btn btn-outline" bindtap="goPrivacy">查看隐私与数据说明</button>
+  </view>
 </view>

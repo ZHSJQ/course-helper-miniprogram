@@ -34,6 +34,10 @@ Page({
     saved: false,
   },
 
+  goPrivacy() {
+    wx.navigateTo({ url: '/pages/privacy/privacy' });
+  },
+
   goAccounts() {
     wx.navigateTo({ url: '/pages/index/index?stage=accounts' });
   },

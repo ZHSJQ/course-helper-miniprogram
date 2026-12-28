@@ -1,7 +1,8 @@
 <view class="page">
   <view class="card">
     <view class="card-title">数据与隐私说明</view>
-    <view class="card-sub">这份说明只描述这个小程序实际做了什么，不是模板条款。</view>
+    <view class="card-sub">下面每一条都对应代码真实做的事，不是模板条款。最后更新：{{updated}}。</view>
+    <view class="summary">数据只留在这台手机上；请求只发给你登录的那个课程平台，以及你自己填的 AI 接口。作者没有服务器，也看不到你的任何数据。</view>
   </view>
 
   <view class="card" wx:for="{{sections}}" wx:key="title">
@@ -11,6 +12,6 @@
 
   <view class="card">
     <view class="section-title">一句话总结</view>
-    <view class="para">所有账号、Cookie、签到照片都只在这台手机的本地存储里，删掉小程序或退出账号就一并消失；我不运营任何服务器，也没有后台能看到你的数据。</view>
+    <view class="para">账号、Cookie、签到照片、日志都只在这台手机的本地存储里；你删账号、清数据或删掉小程序，它们就一起消失。没有任何一方能通过我在后台看到你的数据——因为根本没有这个后台。</view>
   </view>
 </view>
