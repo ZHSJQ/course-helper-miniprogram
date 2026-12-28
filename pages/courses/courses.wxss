@@ -69,11 +69,11 @@
 .brand-logo {
   display: block;
   flex-shrink: 0;
-  width: 68rpx;
-  height: 68rpx;
+  width: 72rpx;
+  height: 72rpx;
   margin-right: 16rpx;
-  border-radius: 22rpx;
-  background: #3b6bff;
+  border-radius: 50%;
+  background: transparent;
 }
 .brand-name {
   color: #ffffff;
