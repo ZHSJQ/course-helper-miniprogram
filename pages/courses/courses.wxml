@@ -11,7 +11,7 @@
         <view class="brand-logo">课</view>
         <view class="brand-text">
           <view class="brand-name">课程助手</view>
-          <view class="brand-sub">{{platformLabel}}{{user.name ? ' · ' + user.name : ''}}</view>
+          <view class="brand-sub">{{platformLabel}}{{user.name ? ' · ' + callName : ''}}</view>
         </view>
       </view>
       <view class="brand-btn" bindtap="goSettings" hover-class="brand-btn-hover" aria-label="设置">⚙</view>
@@ -36,7 +36,7 @@
   <!-- ================= 身份条 ================= -->
   <view class="id-row">
     <view class="id-main">
-      <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> 🌙</text></view>
+      <view class="id-name">{{hi.greeting || '你好'}}，{{callName}}<text class="id-moon" wx:if="{{hi.night}}"> 🌙</text></view>
       <view class="chips">
         <view class="chip chip-dot chip-grey-dot" wx:if="{{guest}}">游客模式 · 未登录</view>
         <view class="chip chip-dot" wx:else>已连接{{platformLabel}}</view>

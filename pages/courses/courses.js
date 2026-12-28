@@ -7,6 +7,7 @@ const cxCourse = require('../../api/chaoxing-course');
 const yuketang = require('../../api/yuketang');
 const day = require('../../utils/day');
 const changelog = require('../../utils/changelog');
+const names = require('../../utils/name');
 
 // 课程卡首字母色块：同一门课颜色固定，列表一眼能分辨
 const TINTS = [
@@ -53,6 +54,7 @@ Page({
     platform: 'chaoxing',
     platformLabel: '学习通',
     user: null,
+    callName: '同学',
     courses: [],
     loading: false,
     error: '',
@@ -174,6 +176,7 @@ Page({
         nowTitle: '先随便看看，登录后同步课程',
         lastRefresh: '',
         initial: '访',
+        callName: '同学',
       });
       return;
     }
@@ -185,6 +188,7 @@ Page({
       user: user,
       platform: user.platform,
       platformLabel: user.platform === 'yuketang' ? '雨课堂' : '学习通',
+      callName: names.classmate(user.name),
     });
     this.syncAvatar(user);
     this.refreshHead();
