@@ -5,9 +5,11 @@ const store = require('../../utils/store');
 const log = require('../../utils/log');
 const cxCourse = require('../../api/chaoxing-course');
 const yuketang = require('../../api/yuketang');
+const day = require('../../utils/day');
 
 Page({
   data: {
+    hi: null,
     platform: 'chaoxing',
     platformLabel: '学习通',
     user: null,
@@ -19,7 +21,17 @@ Page({
   },
 
   onLoad() {
+    this.refreshHi();
     this.loadCourses();
+  },
+
+  onShow() {
+    this.refreshHi();
+  },
+
+  // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
+  refreshHi() {
+    this.setData({ hi: day.getDayInfo() });
   },
 
   onPullDownRefresh() {
