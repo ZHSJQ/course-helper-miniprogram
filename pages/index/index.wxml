@@ -48,7 +48,7 @@
   <view class="float-skip" bindtap="skipLogin" hover-class="float-skip-hover">先看看 ›</view>
 
   <!-- 上拉弹层：第一屏选服务器，第二屏登录，同一个弹层里切换高度 -->
-  <view class="login-sheet {{stage === 'login' ? 'sheet-tall' : ''}}">
+  <view class="login-sheet {{stage === 'login' ? (platform === 'chaoxing' ? 'sheet-cx' : 'sheet-tall') : (platform === 'chaoxing' ? 'sheet-mid' : '')}}">
     <view class="grab"></view>
     <scroll-view class="login-body" scroll-y enhanced show-scrollbar="{{false}}">
       <block wx:if="{{stage === 'server'}}">

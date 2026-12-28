@@ -668,6 +668,14 @@
 .login-sheet.sheet-tall {
   height: 90vh;
 }
+/* 学习通没有服务器可选，这一屏只有标题+按钮，弹层就别撑满整屏 */
+.login-sheet.sheet-mid {
+  height: 46vh;
+}
+/* 学习通登录只有两个输入框，比扫码那屏矮一截 */
+.login-sheet.sheet-cx {
+  height: 74vh;
+}
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
