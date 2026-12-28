@@ -42,7 +42,7 @@
   </view>
 
   <view class="card empty-card" wx:if="{{!loading && actives.length === 0}}">
-    <view class="empty-emoji">🗂</view>
+    <image class="empty-art" src="/images/empty-actives.jpg" mode="aspectFill" />
     <view class="empty-title">{{error ? '暂时取不到活动' : '这会儿没有活动'}}</view>
     <view class="empty-sub">{{error || '老师开签到、选人、投票时，这里会立刻出现'}}</view>
   </view>
