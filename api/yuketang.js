@@ -221,8 +221,15 @@ async function wechatCallback(state, code) {
     timeout: 20000,
   });
   const cookies = store.getCookies('');
-  log.info('微信回调：status=' + (res.statusCode || 0) + '，Cookie 数=' + cookies.length);
-  return { ok: res.ok, cookies: cookies.length };
+  const keys = Object.keys(res.header || {});
+  const hasSetCookie = keys.some((k) => k.toLowerCase() === 'set-cookie');
+  log.info(
+    '微信回调：status=' + (res.statusCode || 0) +
+      '，Set-Cookie=' + (hasSetCookie ? '有' : '无') +
+      '，Cookie 数=' + cookies.length +
+      '，响应头=' + keys.join(',').slice(0, 100)
+  );
+  return { ok: res.ok, cookies: cookies.length, hasSetCookie: hasSetCookie };
 }
 
 // 用户信息

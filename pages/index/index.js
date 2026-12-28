@@ -214,7 +214,12 @@ Page({
 
   // 扫码 / 密码 / 验证码 登录成功后的统一收尾
   async finishYuketangLogin(passwordForRemember) {
-    const user = await yuketang.getUserInfo('');
+    // 回调是 302 跳转，Cookie 落地可能有几百毫秒延迟，失败再等一次
+    let user = await yuketang.getUserInfo('');
+    if (!user) {
+      await this.sleep(1200);
+      user = await yuketang.getUserInfo('');
+    }
     if (!user) {
       this.setData({ rcQrTip: '登录已确认，但用户信息未取到；可切回密码登录再试' });
       this.appendLog('✗ 扫码登录后取用户信息失败');
