@@ -19,10 +19,27 @@
   top: 0;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  animation: heroIn 0.7s ease forwards;
+  filter: none;
 }
-@keyframes heroIn {
+/* 交替两个同名动画：换图时抖一下 class，照片就淡入一次，不会硬切 */
+.fade-a {
+  animation: heroInA 0.55s ease both;
+}
+.fade-b {
+  animation: heroInB 0.55s ease both;
+}
+@keyframes heroInA {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes heroInB {
+  from {
+    opacity: 0;
+  }
   to {
     opacity: 1;
   }
@@ -34,11 +51,12 @@
   top: 0;
   right: 0;
   bottom: 0;
+  /* 只做一层薄压暗，照片原样透出来，不要再糊 */
   background: linear-gradient(
-    155deg,
-    rgba(23, 32, 64, 0.82) 0%,
-    rgba(48, 62, 120, 0.66) 45%,
-    rgba(96, 80, 180, 0.74) 100%
+    180deg,
+    rgba(12, 18, 38, 0.52) 0%,
+    rgba(16, 24, 52, 0.34) 42%,
+    rgba(44, 34, 92, 0.56) 100%
   );
 }
 

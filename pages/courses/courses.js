@@ -85,8 +85,14 @@ const HERO_PHOTOS = [
   '/images/hero/h20.jpg'
 ];
 
-function pickHeroPhoto() {
-  return HERO_PHOTOS[Math.floor(Math.random() * HERO_PHOTOS.length)];
+function pickHeroPhoto(cur) {
+  if (HERO_PHOTOS.length < 2) return HERO_PHOTOS[0] || '';
+  let next = cur;
+  // 别连着两次撞到同一张，否则看着像没换
+  while (next === cur) {
+    next = HERO_PHOTOS[Math.floor(Math.random() * HERO_PHOTOS.length)];
+  }
+  return next;
 }
 
 function tintOf(text) {
@@ -143,6 +149,7 @@ Page({
     lastRefresh: '',
     rcServer: 'yuketang',
     heroPhoto: '',
+    heroFade: false,
   },
 
   onLoad() {
@@ -164,7 +171,7 @@ Page({
       canBack: typeof getCurrentPages === 'function' && getCurrentPages().length > 1,
     });
     this.refreshHi();
-    this.setData({ heroPhoto: pickHeroPhoto() });
+    this.setData({ heroPhoto: pickHeroPhoto('') });
     this.setData({
       notice: changelog.latest() || {},
       noticeList: changelog.ENTRIES,
@@ -298,6 +305,13 @@ Page({
   },
 
   async loadCourses() {
+    // 每次刷新（下拉 / 点「刷新」/ 顶部胶囊 / 自动重新拉取）顺手换一张背景
+    if (this.data.heroPhoto) {
+      this.setData({
+        heroPhoto: pickHeroPhoto(this.data.heroPhoto),
+        heroFade: !this.data.heroFade,
+      });
+    }
     const user = store.getCurrentUser();
     if (!user) {
       // 游客模式：不登录也能进来看，只是没有课程数据

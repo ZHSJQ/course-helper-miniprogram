@@ -1,11 +1,8 @@
 <view class="page">
   <!-- ================= 顶部渐变区 ================= -->
   <view class="hero" style="padding-top:{{statusBar + 20}}px">
-    <image class="hero-photo" src="{{heroPhoto}}" mode="aspectFill" binderror="onHeroError" />
+    <image class="hero-photo {{heroFade ? 'fade-a' : 'fade-b'}}" src="{{heroPhoto}}" mode="aspectFill" binderror="onHeroError" />
     <view class="hero-veil"></view>
-    <view class="orb orb-a"></view>
-    <view class="orb orb-b"></view>
-    <view class="orb orb-c"></view>
 
     <view class="brand-row" style="padding-right:{{menuGap}}px">
       <view class="back" wx:if="{{canBack}}" bindtap="goBack" hover-class="back-hover">‹</view>
