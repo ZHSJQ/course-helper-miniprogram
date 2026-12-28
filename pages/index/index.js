@@ -245,33 +245,75 @@ Page({
     wx.navigateTo({ url: '/pages/courses/courses' });
   },
 
-  // 保底通道：重定向拦截拿不到 Cookie 时，手动粘一条会话进来
+  // 主通道：微信授权码不支持相册识别（微信硬限制），改用剪贴板/手动导入会话
   async onRCCookieLogin() {
-    const res = await new Promise((resolve) => {
-      wx.showModal({
-        title: '粘贴 Cookie 登录',
-        editable: true,
-        placeholderText: 'sessionid=...; csrftoken=...',
-        success: resolve,
-        fail: () => resolve({ confirm: false }),
-      });
-    });
-    if (!res || !res.confirm) return;
-    const text = String(res.content || '').trim();
-    const cookies = http.parseCookieString(text);
+    let text = '';
+    const clip = await this.readClipboard();
+    if (clip && clip.indexOf('sessionid') >= 0) {
+      const ok = await this.confirmDialog(
+        '检测到剪贴板里有雨课堂会话，直接用它登录？',
+        clip.slice(0, 60) + (clip.length > 60 ? '…' : '')
+      );
+      if (ok) text = clip;
+    }
+    if (!text) text = await this.askCookieText();
+    if (!text) return;
+
+    let cookies = http.parseCookieString(text);
+    // 只复制了值（没有 name=）时，按 sessionid 处理
+    if (cookies.length === 0 && /^[A-Za-z0-9._-]{16,}$/.test(text)) {
+      cookies = [{ name: 'sessionid', value: text }];
+    }
     if (!cookies.some((c) => c.name === 'sessionid')) {
-      wx.showToast({ title: '需要包含 sessionid', icon: 'none' });
+      wx.showModal({
+        title: '没找到 sessionid',
+        content: '需要一段形如 sessionid=xxxx; csrftoken=yyyy 的内容，只复制 sessionid 的值也可以。',
+        showCancel: false,
+      });
       return;
     }
     store.setCookies('', cookies);
-    this.appendLog('① 已导入 Cookie（' + cookies.length + ' 项），正在取用户信息');
+    this.appendLog('① 已导入会话（' + cookies.map((c) => c.name).join(',') + '），正在验证');
     const user = await yuketang.getUserInfo('');
     if (!user) {
-      this.setData({ rcQrTip: '导入的 Cookie 无效或已过期，请在浏览器重新登录后再复制一次' });
-      this.appendLog('✗ 导入 Cookie 后取用户信息失败');
+      this.setData({ rcQrTip: '会话无效或已过期；在电脑上重新登录雨课堂后再复制一次' });
+      this.appendLog('✗ 导入会话后取用户信息失败');
+      wx.showToast({ title: '会话已失效', icon: 'none' });
       return;
     }
     await this.finishYuketangCookieLogin(user);
+  },
+
+  readClipboard() {
+    return new Promise((resolve) => {
+      wx.getClipboardData({
+        success: (r) => resolve(String((r && r.data) || '').trim()),
+        fail: () => resolve(''),
+      });
+    });
+  },
+
+  confirmDialog(content, detail) {
+    return new Promise((resolve) => {
+      wx.showModal({
+        title: '确认',
+        content: detail ? content + '\n\n' + detail : content,
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      });
+    });
+  },
+
+  askCookieText() {
+    return new Promise((resolve) => {
+      wx.showModal({
+        title: '粘贴雨课堂会话',
+        editable: true,
+        placeholderText: 'sessionid=...; csrftoken=...',
+        success: (r) => resolve(r && r.confirm ? String(r.content || '').trim() : ''),
+        fail: () => resolve(''),
+      });
+    });
   },
 
   // Cookie 登录成功后的落库流程（与扫码一致）
