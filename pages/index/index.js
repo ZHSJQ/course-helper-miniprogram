@@ -176,6 +176,8 @@ Page({
     this._rcRun = run;
     this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
     this.appendLog('— 雨课堂扫码：公众号码（原版同款）—');
+    // 清掉上一次流程残留的会话：取码和轮询必须在同一个会话里，否则公众号那边对不上号
+    store.clearCookies('');
     const qr = await yuketang.getLoginQRCode();
     if (this._rcRun !== run) return;
     if (!qr || !qr.token || !qr.image) {
@@ -196,10 +198,10 @@ Page({
     let rounds = 0;
     while (this._rcQrActive && this._rcRun === run) {
       rounds += 1;
-      if (rounds > 8) {
+      if (rounds > 12) {
         this.stopRCQRPolling();
         this.setData({ rcQrTip: '等太久没扫，点「换一张」重来' });
-        this.appendLog('✗ 轮询 8 轮仍未确认，已停止');
+        this.appendLog('✗ 轮询 12 轮仍未确认，已停止');
         return;
       }
       const r = await yuketang.loginQRCode(this._rcToken);
@@ -217,13 +219,19 @@ Page({
         this.finishYuketangLogin('');
         return;
       }
-      // 50001 是「没人扫或没确认」的超时，换一张码继续等（原版同样处理）
+      // 50001 只是「还没人扫」：继续用同一张码等，绝不自动换码——
+      // 换码会让用户相册里那张立刻作废，扫上去公众号只会回「登录失败」
+      if (r.code === 50001) {
+        this.setData({ rcQrTip: '还没扫到，这张码仍然有效，继续等你确认…' });
+        continue;
+      }
+      // 其它错误码说明这张码真废了，才换新的
+      this.appendLog('异常码 ' + (r.code || '-') + '，换一张新码');
       const nq = await yuketang.getLoginQRCode();
       if (this._rcRun !== run) return;
       if (nq && nq.token && nq.image) {
         this._rcToken = nq.token;
-        this.setData({ rcQrImage: nq.image, rcQrTip: '二维码已刷新，请重新保存后再扫' });
-        this.appendLog('超时，已换新码');
+        this.setData({ rcQrImage: nq.image, rcQrTip: '已换新码，请重新保存后再扫' });
       }
     }
   },
