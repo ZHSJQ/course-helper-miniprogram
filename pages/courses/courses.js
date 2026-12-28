@@ -55,6 +55,7 @@ Page({
     platformLabel: '学习通',
     user: null,
     callName: '同学',
+    avatar: '',
     courses: [],
     loading: false,
     error: '',
@@ -154,7 +155,20 @@ Page({
   syncAvatar(user) {
     const name = String((user && user.name) || '').trim();
     const initial = name ? name.slice(-1) : '课';
-    if (this.data.initial !== initial) this.setData({ initial: initial });
+    // 账号里带了真实头像就用它；http 的图在小程序里会被拦，统一提升到 https
+    let avatar = String((user && user.avatar) || '').trim();
+    if (avatar && avatar.indexOf('http://') === 0) avatar = avatar.replace('http://', 'https://');
+    if (avatar && avatar.indexOf('//') === 0) avatar = 'https:' + avatar;
+    // 相对路径拼不出合法图片地址，直接当没有，退回文字头像
+    if (avatar && avatar.indexOf('http') !== 0) avatar = '';
+    if (this.data.initial !== initial || this.data.avatar !== avatar) {
+      this.setData({ initial: initial, avatar: avatar });
+    }
+  },
+
+  // 头像加载失败（多半是域名没在后台白名单里）就退回文字头像，别留一块灰
+  onAvatarError() {
+    this.setData({ avatar: '' });
   },
 
   onPullDownRefresh() {
@@ -177,6 +191,7 @@ Page({
         lastRefresh: '',
         initial: '访',
         callName: '同学',
+        avatar: '',
       });
       return;
     }

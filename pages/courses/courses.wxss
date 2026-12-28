@@ -206,6 +206,9 @@
   margin-top: 16rpx;
 }
 .avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 92rpx;
   height: 92rpx;
   margin-left: 20rpx;
@@ -217,6 +220,11 @@
   text-align: center;
   line-height: 92rpx;
   flex-shrink: 0;
+}
+/* 真实头像：盖掉渐变底，加载失败时 onAvatarError 会退回文字头像 */
+.avatar-img {
+  display: block;
+  background: #eef1f7;
 }
 
 /* ================= 最近更新 ================= */

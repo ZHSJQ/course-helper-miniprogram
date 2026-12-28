@@ -45,7 +45,14 @@
         <view class="chip chip-warm" wx:if="{{hi.tag}}">{{hi.tag}}</view>
       </view>
     </view>
-    <view class="avatar">{{initial}}</view>
+    <image
+      wx:if="{{avatar}}"
+      class="avatar avatar-img"
+      src="{{avatar}}"
+      mode="aspectFill"
+      binderror="onAvatarError"
+    />
+    <view wx:else class="avatar">{{initial}}</view>
   </view>
 
   <!-- ================= 版本动态（对应竞品的公告卡） ================= -->
