@@ -443,7 +443,7 @@
   position: relative;
   height: 46%;
   padding: 96rpx 40rpx 0;
-  background: linear-gradient(155deg, #1f2b52 0%, #34437e 45%, #6a5ac0 100%);
+  background: linear-gradient(155deg, #16213f 0%, #24325e 46%, #35497f 100%);
   overflow: hidden;
 }
 .bg-orb {
@@ -462,7 +462,7 @@
   height: 240rpx;
   top: 80rpx;
   left: -100rpx;
-  background: rgba(180, 150, 255, 0.4);
+  background: rgba(120, 152, 255, 0.32);
 }
 .bg-orb-c {
   width: 300rpx;

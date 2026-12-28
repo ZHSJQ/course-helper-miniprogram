@@ -5,7 +5,7 @@
   margin-bottom: 24rpx;
   padding: 28rpx 30rpx;
   border-radius: 28rpx;
-  background: linear-gradient(150deg, #2b3a6b 0%, #3b4b8f 55%, #6a5ac0 100%);
+  background: linear-gradient(150deg, #1a2646 0%, #28365f 55%, #35497f 100%);
 }
 .head-main {
   flex: 1;
