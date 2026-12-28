@@ -8,6 +8,7 @@ const log = require('../../utils/log');
 const cxLogin = require('../../api/chaoxing-login');
 const yuketang = require('../../api/yuketang');
 const settings = require('../../utils/settings');
+const http = require('../../utils/http');
 
 Page({
   data: {
@@ -24,6 +25,7 @@ Page({
     qrUuid: '',
     qrEnc: '',
     qrTip: '',
+    qrLocalPath: '',
     logs: [],
     diag: null,
     remember: true,
@@ -344,12 +346,14 @@ Page({
       platform: e.currentTarget.dataset.platform,
       qrMode: false,
       qrImage: '',
+      qrLocalPath: '',
     });
   },
 
   toggleQR() {
     const next = !this.data.qrMode;
-    this.setData({ qrMode: next, qrImage: '' });
+    this._qrRefresh = 0;
+    this.setData({ qrMode: next, qrImage: '', qrLocalPath: '' });
     this.stopQRPolling();
     if (next) this.startQRLogin();
   },
@@ -446,20 +450,50 @@ Page({
       qrUuid: data.uuid,
       qrEnc: data.enc,
       qrImage: cxLogin.getQRImageUrl(data.uuid),
-      qrTip: '用学习通 App 扫码并确认登录',
+      qrLocalPath: '',
+      qrTip: '正在加载二维码图片…',
     });
 
+    // <image> 取远程图不会带我们的登录 Cookie，服务端有可能直接回白块。
+    // 先用带 Cookie 的下载把图抓到本地，能下到就显示本地文件，顺带可一键存相册。
+    const url = cxLogin.getQRImageUrl(data.uuid);
+    const dl = await http.download(url, '');
+    if (dl.ok && dl.path) {
+      this.appendLog('二维码图已下载到本地（' + String(dl.statusCode || 200) + '），可点「保存到相册」');
+      this.setData({ qrImage: dl.path, qrLocalPath: dl.path, qrTip: '用学习通 App 扫码并确认登录' });
+    } else {
+      this.appendLog('⚠ 二维码图下载失败 status=' + (dl.statusCode || 0) + '，改用直接显示远程图');
+      this.setData({ qrTip: '用学习通 App 扫码并确认登录' });
+    }
+
     let count = 0;
+    // 与 Flutter 版对齐：3 秒一轮
     this.qrTimer = setInterval(async () => {
       count += 1;
       if (count > 60) {
         this.stopQRPolling();
         this.setData({ qrTip: '二维码已过期，请重新获取' });
-        this.appendLog('✗ 二维码 2 分钟内未被确认，已停止轮询');
+        this.appendLog('✗ 二维码 3 分钟内未被确认，已停止轮询');
         return;
       }
       const status = await cxLogin.checkQRAuthStatus(this.data.qrUuid, this.data.qrEnc);
-      if (!status.done) return;
+      if (!status.done) {
+        // type=2：这个码已经被用掉了（扫过但没登录成功），必须换一张新的，
+        // 否则会一直拿着废码空转——Flutter 版就是这么处理的。
+        if (status.data && String(status.data.type) === '2') {
+          this.stopQRPolling();
+          this._qrRefresh = (this._qrRefresh || 0) + 1;
+          if (this._qrRefresh > 6) {
+            this.setData({ qrTip: '连续换码多次仍未成功，建议改用密码登录' });
+            this.appendLog('✗ 已连续换码 6 次，停止');
+            return;
+          }
+          this.appendLog('⟳ 服务端说这张码已失效（type=2），正在换新码');
+          this.setData({ qrTip: '这张码已失效，正在换一张…' });
+          this.startQRLogin();
+        }
+        return;
+      }
       this.stopQRPolling();
       this.setData({ qrTip: '扫码成功，正在获取账号信息…' });
       this.appendLog('✓ 已确认授权，拉取用户信息…');
@@ -475,7 +509,39 @@ Page({
       wx.showToast({ title: '扫码登录成功', icon: 'success' });
       this.closeLogin();
       wx.navigateTo({ url: '/pages/courses/courses' });
-    }, 2000);
+    }, 3000);
+  },
+
+  // 保存二维码到相册：比长按更稳，长按在部分机型上没有「保存图片」菜单
+  saveQRToAlbum() {
+    const path = this.data.qrLocalPath;
+    if (!path) {
+      wx.showToast({ title: '稍等，二维码还没下载完', icon: 'none' });
+      return;
+    }
+    wx.saveImageToPhotosAlbum({
+      filePath: path,
+      success: () => {
+        this.appendLog('二维码已保存到相册');
+        wx.showToast({ title: '已存到相册', icon: 'success' });
+      },
+      fail: (e) => {
+        const msg = (e && e.errMsg) || '';
+        this.appendLog('保存相册失败：' + msg);
+        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+          wx.showModal({
+            title: '需要相册权限',
+            content: '请在设置里允许「保存到相册」后重试。',
+            confirmText: '去设置',
+            success: (r) => {
+              if (r.confirm) wx.openSetting({});
+            },
+          });
+        } else {
+          wx.showToast({ title: '保存失败，长按图片试试', icon: 'none' });
+        }
+      },
+    });
   },
 
   // 二维码图片加载失败：<image> 走的是网络图，域名没放行或服务端拦截时是白块

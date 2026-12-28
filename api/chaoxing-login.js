@@ -178,8 +178,10 @@ async function getQRCodeData(userId) {
 }
 
 // 二维码图片地址
+// 注意：不能带 &type=3。Flutter 桌面版能跑通的那条链路用的是 uuid + fid=-1（见其 login.dart），
+// 带 type=3 时服务端不返回可扫的学习通登录码。
 function getQRImageUrl(uuid) {
-  return PASSPORT + '/createqr?uuid=' + uuid + '&fid=-1&type=3';
+  return PASSPORT + '/createqr?uuid=' + uuid + '&fid=-1';
 }
 
 // 轮询扫码授权状态。返回 {done, data, raw}
