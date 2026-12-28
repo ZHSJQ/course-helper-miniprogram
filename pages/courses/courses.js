@@ -124,6 +124,20 @@ Page({
     });
   },
 
+  // 单门课的设置：签到位置 + 预存签到照片（对应 Flutter 版 courses/settings.dart）
+  onCourseSettings(e) {
+    const index = e.currentTarget.dataset.index;
+    const course = this.data.courses[index];
+    if (!course) return;
+    wx.navigateTo({
+      url:
+        '/pages/courseSettings/courseSettings?courseId=' +
+        encodeURIComponent(course.courseId || '') +
+        '&courseName=' +
+        encodeURIComponent(course.name || ''),
+    });
+  },
+
   goSettings() {
     wx.navigateTo({ url: '/pages/settings/settings' });
   },

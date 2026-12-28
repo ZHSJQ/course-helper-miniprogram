@@ -4,6 +4,7 @@
 const settings = require('../../utils/settings');
 const storage = require('../../utils/store');
 const log = require('../../utils/log');
+const ai = require('../../api/ai');
 
 const SERVERS = [
   { key: 'yuketang', label: '雨课堂（yuketang）' },
@@ -132,6 +133,19 @@ Page({
     }
     wx.showToast({ title: '已保存' });
     this.setData({ saved: true });
+  },
+
+  // 测试 AI 配置：地址 + Key + 模型名是否可用（对应 Flutter 版 debug/ai_test_page）
+  async onTestAI() {
+    wx.showToast({ title: '测试中…', icon: 'none' });
+    const res = await ai.ping();
+    wx.showModal({
+      title: res.ok ? '连通正常' : '连不通',
+      content: res.ok
+        ? '耗时 ' + res.cost + 'ms\n模型回复：' + res.message
+        : '耗时 ' + res.cost + 'ms\n' + res.message + '\n\n常见原因：Key 无效、模型名不存在、地址多了/少了 /v1、余额不足。',
+      showCancel: false,
+    });
   },
 
   refreshLogs() {

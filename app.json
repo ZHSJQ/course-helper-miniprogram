@@ -8,7 +8,8 @@
     "pages/quiz/quiz",
     "pages/ppt/ppt",
     "pages/rcSign/rcSign",
-    "pages/settings/settings"
+    "pages/settings/settings",
+    "pages/courseSettings/courseSettings"
   ],
   "window": {
     "navigationBarTitleText": "课程助手",
@@ -23,7 +24,10 @@
       "desc": "位置签到需要使用你的位置信息"
     }
   },
-  "requiredPrivateInfos": ["getLocation", "chooseLocation"],
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
   "style": "v2",
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents"

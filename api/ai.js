@@ -151,8 +151,50 @@ async function ask(problem, options) {
   return list;
 }
 
+// 连通性测试：只发一句话，验证「地址 + Key + 模型名」三者对不对。
+// 对应 Flutter 版 lib/pages/debug/ai_test_page.dart 的作用（不搬图片测试，够用）。
+async function ping() {
+  const apiKey = settings.get('aiKey');
+  if (!apiKey) return { ok: false, cost: 0, message: '还没填 API Key' };
+  const url = normalizeUrl(settings.get('aiUrl'));
+  const t0 = Date.now();
+  const res = await http.request({
+    url: url,
+    method: 'POST',
+    body: {
+      model: settings.get('aiModel'),
+      messages: [{ role: 'user', content: '只回复两个字：正常' }],
+      max_tokens: 16,
+      temperature: 0,
+    },
+    bodyType: 'json',
+    headers: {
+      Authorization: 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    userId: '',
+    timeout: 30000,
+  });
+  const cost = Date.now() - t0;
+  if (!res.ok || !res.data) {
+    const body = res.data ? JSON.stringify(res.data).slice(0, 160) : (res.error || '无响应体');
+    log.warn('AI 连通测试失败：status=' + (res.statusCode || 0) + ' ' + body);
+    return { ok: false, cost: cost, message: 'status=' + (res.statusCode || 0) + '\n' + body };
+  }
+  const choice = res.data.choices && res.data.choices[0];
+  const content = choice && choice.message ? choice.message.content : '';
+  if (!content) {
+    const body = JSON.stringify(res.data).slice(0, 160);
+    log.warn('AI 连通测试返回结构异常：' + body);
+    return { ok: false, cost: cost, message: '返回结构异常\n' + body };
+  }
+  log.info('AI 连通测试通过：' + cost + 'ms，回复「' + String(content).slice(0, 20) + '」');
+  return { ok: true, cost: cost, message: String(content).slice(0, 60) };
+}
+
 module.exports = {
   SYSTEM_PROMPT: SYSTEM_PROMPT,
   TYPE_LABELS: TYPE_LABELS,
   ask: ask,
+  ping: ping,
 };

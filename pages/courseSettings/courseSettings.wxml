@@ -1,0 +1,39 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">{{courseName || '课程设置'}}</view>
+    <view class="card-sub">这里配的东西只影响这门课的签到，跟着课程走</view>
+    <view class="hint" wx:if="{{tip}}">{{tip}}</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title-row">
+      <text class="section-title">签到位置</text>
+      <text class="tag" bindtap="onChooseLocation">{{address ? '重新选择' : '选择位置'}}</text>
+    </view>
+    <view class="hint">位置签到会默认用这里的坐标，省得每次现场再选。</view>
+    <view class="row" wx:if="{{address}}">
+      <text class="row-label">已保存</text>
+      <text class="row-value">{{address}}</text>
+    </view>
+    <view class="row" wx:if="{{address}}">
+      <text class="row-label">坐标</text>
+      <text class="row-value">{{latitude}}, {{longitude}}</text>
+    </view>
+    <button wx:if="{{address}}" class="btn btn-outline" bindtap="onClearLocation">清除位置</button>
+  </view>
+
+  <view class="card">
+    <view class="section-title-row">
+      <text class="section-title">签到照片（{{images.length}}）</text>
+      <text class="tag" bindtap="onAddImage">{{busy ? '处理中…' : '+ 添加'}}</text>
+    </view>
+    <view class="hint">拍照签到时按账号顺序分配这些照片，多个账号可以各存一张。</view>
+    <view class="photo-grid" wx:if="{{images.length > 0}}">
+      <view class="photo-item" wx:for="{{images}}" wx:key="objectId">
+        <image class="photo-img" src="{{item.url}}" mode="aspectFill" data-index="{{index}}" bindtap="onPreviewImage" />
+        <text class="photo-del" data-index="{{index}}" catchtap="onRemoveImage">删除</text>
+      </view>
+    </view>
+    <view class="empty" wx:else>还没有照片，点右上「+ 添加」</view>
+  </view>
+</view>

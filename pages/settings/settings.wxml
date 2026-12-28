@@ -26,6 +26,7 @@
       <switch checked="{{form.aiForceImage}}" data-field="aiForceImage" bindchange="onSwitch" color="#3860f5" />
     </view>
     <view class="hint">题目文字为空或选项无文字时，会附带当前幻灯片图片给多模态模型。</view>
+    <button class="btn btn-outline" bindtap="onTestAI">测试 AI 连通</button>
   </view>
 
   <view class="card">

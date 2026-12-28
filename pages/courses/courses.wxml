@@ -24,6 +24,12 @@
       </view>
       <view class="item-right">
         <text class="tag">{{platform === 'yuketang' ? '上课中' : '活动'}}</text>
+        <text
+          wx:if="{{platform === 'chaoxing'}}"
+          class="tag tag-grey"
+          data-index="{{index}}"
+          catchtap="onCourseSettings"
+        >设置</text>
       </view>
     </view>
   </view>
