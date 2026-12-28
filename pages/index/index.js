@@ -105,9 +105,14 @@ Page({
   // 雨课堂扫码登录：微信开放平台扫码（和浏览器里能登进去的是同一条链路）
   async startRCQRLogin() {
     this.stopRCQRPolling();
+    // 每次扫码生成一个「批次号」，旧轮询循环看到批次变了就自己退出
+    const run = (this._rcRun || 0) + 1;
+    this._rcRun = run;
+    this._rcFinishing = false;
     this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
     this.appendLog('— 雨课堂扫码：微信授权 —');
     const qr = await yuketang.getWechatQR();
+    if (this._rcRun !== run) return;
     if (!qr) {
       this.setData({ rcQrTip: '获取二维码失败，先在微信里打不开就切「密码」登录' });
       this.appendLog('✗ 拿不到微信扫码 uuid，看上面 warn 行');
@@ -120,13 +125,13 @@ Page({
       rcQrImage: qr.image,
       rcQrTip: '长按保存，用微信「扫一扫 → 相册」识别这张码，再点确认登录',
     });
-    this.pollRCQR();
+    this.pollRCQR(run);
   },
 
   // 微信侧是长轮询（约 25 秒一回），不是自己定时问
-  async pollRCQR() {
+  async pollRCQR(run) {
     let rounds = 0;
-    while (this._rcQrActive) {
+    while (this._rcQrActive && this._rcRun === run) {
       rounds += 1;
       if (rounds > 8) {
         this.stopRCQRPolling();
@@ -135,16 +140,17 @@ Page({
         return;
       }
       const r = await yuketang.pollWechatQR(this._rcUuid);
-      if (!this._rcQrActive) return;
+      if (this._rcRun !== run) return;
       this.appendLog('扫码状态：errcode=' + (r.errcode || '-') + (r.code ? '（已带回 code）' : ''));
 
       if (r.code) {
-        const cb = await yuketang.wechatCallback(this._rcState, r.code);
-        if (!cb.ok || cb.cookies === 0) {
-          this.appendLog('⚠ 回调没拿到会话，Cookie 数=' + cb.cookies);
-        }
+        // 同一张码只允许提交一次回调：多条循环各提交一次会互相覆盖 session
+        if (this._rcFinishing) return;
+        this._rcFinishing = true;
         this.stopRCQRPolling();
         this.setData({ rcQrTip: '已授权，正在取账号信息…' });
+        const cb = await yuketang.wechatCallback(this._rcState, r.code);
+        this.appendLog('回调结果：ok=' + cb.ok + '，Cookie 数=' + cb.cookies);
         this.finishYuketangLogin('');
         return;
       }
@@ -165,7 +171,8 @@ Page({
 
   stopRCQRPolling() {
     this._rcQrActive = false;
-    this._rcQrToken = '';
+    this._rcRun = (this._rcRun || 0) + 1;
+    this._rcToken = '';
   },
 
   // 雨课堂二维码是远程 JPEG，先下载再存相册

@@ -140,16 +140,29 @@ async function loginQRCode(token) {
 // 再登一次，且那条会话不会绑到我们轮询的 token 上（实测一直 50001 超时）。
 
 async function getWechatQR() {
-  const paramRes = await http.request({
-    url: baseUrl() + '/api/v3/user/login/wechat-auth-param',
-    method: 'POST',
-    body: {},
-    bodyType: 'json',
-    headers: headers(''),
-    userId: '',
-  });
+  const askParam = () =>
+    http.request({
+      url: baseUrl() + '/api/v3/user/login/wechat-auth-param',
+      method: 'POST',
+      body: {},
+      bodyType: 'json',
+      headers: headers(''),
+      userId: '',
+    });
+
+  let paramRes = await askParam();
+  // status=0 是网络层自己失败（域名校验/连接被断），再试一次再判定
+  if (paramRes.statusCode === 0) {
+    log.warn('wechat-auth-param 首次失败：' + String(paramRes.error || '').slice(0, 80));
+    await new Promise((r) => setTimeout(r, 500));
+    paramRes = await askParam();
+  }
   if (!paramRes.ok || !paramRes.data || paramRes.data.code !== 0) {
-    log.warn('wechat-auth-param 失败：status=' + (paramRes.statusCode || 0) + ' body=' + String(paramRes.raw || '').slice(0, 120));
+    log.warn(
+      'wechat-auth-param 失败：status=' + (paramRes.statusCode || 0) +
+        ' err=' + String(paramRes.error || '').slice(0, 60) +
+        ' body=' + String(paramRes.raw || '').slice(0, 100)
+    );
     return null;
   }
   const d = paramRes.data.data || {};
@@ -249,11 +262,11 @@ function reportCallback(tag, res) {
       (res.statusCode || 0) +
       '，Set-Cookie=' +
       (hasSetCookie ? '有' : '无') +
-      '，Cookie 数=' +
-      cookies.length +
+      '，Cookie=' +
+      cookies.map((c) => c.name).join(',') +
       (res.location ? '，跳转=' + res.location : '') +
       '，响应头=' +
-      keys.join(',').slice(0, 100)
+      keys.join(',').slice(0, 80)
   );
   return cookies.length;
 }

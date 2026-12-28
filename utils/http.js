@@ -157,7 +157,7 @@ function request(options) {
       return merged;
     };
 
-    const task = wx.request({
+    const config = {
       url: fullUrl,
       method: method,
       header: header,
@@ -165,8 +165,6 @@ function request(options) {
       timeout: options.timeout || DEFAULT_TIMEOUT,
       dataType: 'other', // 自己做 JSON 解析，避免小程序把非 JSON 响应判为失败
       responseType: 'text',
-      // manual：拦截重定向，拿到 302 那一跳的响应头（回调的 Cookie 就挂在那一跳上）
-      redirect: options.manualRedirect ? 'manual' : 'follow',
       success(res) {
         saveCookies(res.header, res.cookies);
 
@@ -202,7 +200,13 @@ function request(options) {
           cookies: store.getCookies(userId),
         });
       },
-    });
+    };
+
+    // manual：拦截重定向，拿到 302 那一跳的响应头（回调的 Cookie 就挂在那一跳上）
+    // 只在需要时传，老基础库对这个字段不认，少传少风险
+    if (options.manualRedirect) config.redirect = 'manual';
+
+    const task = wx.request(config);
 
     // 3xx 时客户端不跳转，onHeadersReceived 给到的就是这一跳的头
     if (
@@ -336,5 +340,6 @@ module.exports = {
   download: download,
   buildUrl: buildUrl,
   parseSetCookie: parseSetCookie,
+  parseCookieString: parseCookieString,
   cookieHeader: cookieHeader,
 };
