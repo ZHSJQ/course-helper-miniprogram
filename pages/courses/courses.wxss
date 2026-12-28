@@ -653,3 +653,8 @@
   color: #3b6bff;
   font-size: 26rpx;
 }
+
+/* 游客态的点改成灰色，别暗示"已连接" */
+.chip-grey-dot::before {
+  background: #b8bec8 !important;
+}

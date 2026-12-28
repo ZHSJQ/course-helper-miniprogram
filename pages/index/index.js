@@ -166,6 +166,7 @@ Page({
     if (!cred || !cred.username || !cred.password) return;
     this._autoTried = true;
     this.setData({
+      stage: 'login',
       mode: 'login',
       platform: rc ? 'yuketang' : 'chaoxing',
       username: cred.username,

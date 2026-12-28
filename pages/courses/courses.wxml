@@ -38,7 +38,7 @@
     <view class="id-main">
       <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> 🌙</text></view>
       <view class="chips">
-        <view class="chip chip-dot" wx:if="{{guest}}">游客模式 · 未登录</view>
+        <view class="chip chip-dot chip-grey-dot" wx:if="{{guest}}">游客模式 · 未登录</view>
         <view class="chip chip-dot" wx:else>已连接{{platformLabel}}</view>
         <view class="chip" wx:if="{{hasLive}}">{{courses.length}} 堂课进行中</view>
         <view class="chip" wx:elif="{{courses.length}}">{{courses.length}} 门课程</view>
@@ -166,5 +166,5 @@
     <view class="gcard skeleton" wx:for="{{[1,2,3,4]}}" wx:key="*this"></view>
   </view>
 
-  <view class="foot" bindtap="goSettings" hover-class="foot-hover">账号与设置</view>
+  <view class="foot" bindtap="onFootTap" hover-class="foot-hover">{{guest ? '登录后同步课程' : '账号与设置'}}</view>
 </view>

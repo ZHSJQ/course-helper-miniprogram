@@ -75,7 +75,9 @@ Page({
 
   onShow() {
     this.refreshHi();
-    if (this.data.guest && store.getCurrentUser()) this.loadCourses();
+    // 登录状态可能在上一个页面变了（登录成功 / 删掉账号），这里对齐一次
+    const logged = !!store.getCurrentUser();
+    if (logged === this.data.guest) this.loadCourses();
   },
 
   // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
@@ -94,8 +96,20 @@ Page({
     this.setData({ noticeExpanded: !this.data.noticeExpanded });
   },
 
+  onFootTap() {
+    if (this.data.guest) {
+      this.goLogin();
+      return;
+    }
+    this.goSettings();
+  },
+
   // 顶部状态胶囊：有课直接进，没课就刷新一次
   onNowTap() {
+    if (this.data.guest) {
+      this.goLogin();
+      return;
+    }
     if (this.data.hasLive && this.data.courses[0]) {
       this.onTapCourse({ currentTarget: { dataset: { index: 0 } } });
       return;
