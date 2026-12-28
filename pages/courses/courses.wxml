@@ -65,6 +65,11 @@
       <text class="notice-more">{{noticeExpanded ? '收起' : '全部 ›'}}</text>
     </view>
 
+    <view class="notice-pin">
+      <text class="notice-pin-tag">声明</text>
+      <text class="notice-pin-text">纯为爱发电，代码完全开源，不加任何广告。</text>
+    </view>
+
     <view class="notice-body">
       <view class="notice-icon">📣</view>
       <view class="notice-main">

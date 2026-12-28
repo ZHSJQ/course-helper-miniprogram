@@ -254,6 +254,33 @@
   background: #ffffff;
   box-shadow: 0 12rpx 34rpx rgba(24, 32, 64, 0.07);
 }
+/* 置顶声明：整卡最上面一条，不随「全部」折叠 */
+.notice-pin {
+  display: flex;
+  align-items: center;
+  margin: 0 26rpx 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: #f3f6ff;
+  border: 2rpx solid #e2e9ff;
+}
+.notice-pin-tag {
+  flex-shrink: 0;
+  margin-right: 14rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #3b6bff;
+  color: #ffffff;
+  font-size: 20rpx;
+  line-height: 1.4;
+}
+.notice-pin-text {
+  flex: 1;
+  color: #46527a;
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+
 .notice-head {
   display: flex;
   align-items: center;
