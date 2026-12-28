@@ -520,12 +520,6 @@
   margin-top: 52rpx;
   text-align: center;
 }
-.bg-quote-mark {
-  display: block;
-  color: rgba(255, 255, 255, 0.28);
-  font-size: 52rpx;
-  line-height: 1;
-}
 .bg-quote-line {
   height: 18rpx;
   margin: 16rpx auto 0;

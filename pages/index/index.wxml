@@ -14,7 +14,6 @@
       </view>
       <view class="bg-pill"><view class="bg-pill-dot"></view><view class="bg-pill-text">正在同步课程…</view></view>
       <view class="bg-quote">
-        <view class="bg-quote-mark">“</view>
         <view class="bg-quote-line w1"></view>
         <view class="bg-quote-line w2"></view>
       </view>

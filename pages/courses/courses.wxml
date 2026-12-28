@@ -24,7 +24,6 @@
     </view>
 
     <view class="quote">
-      <text class="quote-mark">“</text>
       <view class="quote-text">{{hi.bless || '今天也慢慢来，来得及。'}}</view>
       <view class="quote-foot">
         <text class="quote-author">—— 今日一句 · {{hi.dateText || ''}}</text>

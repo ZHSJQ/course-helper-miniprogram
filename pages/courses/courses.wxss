@@ -143,13 +143,6 @@
   margin-top: 44rpx;
   text-align: center;
 }
-.quote-mark {
-  display: block;
-  height: 40rpx;
-  color: rgba(255, 255, 255, 0.32);
-  font-size: 60rpx;
-  line-height: 40rpx;
-}
 .quote-text {
   padding: 0 20rpx;
   color: rgba(255, 255, 255, 0.96);
