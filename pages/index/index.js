@@ -7,6 +7,7 @@ const K = require('../../utils/const');
 const log = require('../../utils/log');
 const cxLogin = require('../../api/chaoxing-login');
 const yuketang = require('../../api/yuketang');
+const settings = require('../../utils/settings');
 
 Page({
   data: {
@@ -27,6 +28,14 @@ Page({
     diag: null,
     remember: true,
     autoTip: '',
+    rcServers: [
+      { key: 'changjiang', label: '长江雨课堂（changjiang）' },
+      { key: 'yuketang', label: '雨课堂（www.yuketang.cn）' },
+      { key: 'pro', label: '专业版（pro）' },
+      { key: 'huanghe', label: '黄河雨课堂（huanghe）' },
+    ],
+    rcServerIndex: 0,
+    rcServerLabel: '长江雨课堂（changjiang）',
     envTip: '若提示 url not in domain list，请在开发者工具「详情 → 本地设置」勾选「不校验合法域名」。',
   },
 
@@ -35,7 +44,26 @@ Page({
   onShow() {
     this.refreshAccounts();
     this.refreshLogs();
+    this.syncServer();
     this.tryAutoLogin();
+  },
+
+  // 同步当前雨课堂服务器（默认长江雨课堂）
+  syncServer() {
+    const key = settings.get('rcServer') || 'changjiang';
+    const list = this.data.rcServers;
+    let idx = list.findIndex((s) => s.key === key);
+    if (idx < 0) idx = 0;
+    this.setData({ rcServerIndex: idx, rcServerLabel: list[idx].label });
+  },
+
+  onServerChange(e) {
+    const idx = Number(e.detail.value);
+    const item = this.data.rcServers[idx];
+    if (!item) return;
+    settings.set('rcServer', item.key);
+    this.setData({ rcServerIndex: idx, rcServerLabel: item.label });
+    this.appendLog('雨课堂服务器切换为 ' + item.label);
   },
 
   // 有上次保存的账号就直接静默登录，省掉每次输入密码
@@ -43,17 +71,20 @@ Page({
     if (this._autoTried) return;
     if (this.data.mode !== 'list') return;
     if (store.getAccounts().length > 0) return;
-    const cred = store.getCredential('chaoxing');
+    const rc = store.getCredential('yuketang');
+    const cx = store.getCredential('chaoxing');
+    const cred = rc || cx;
     if (!cred || !cred.username || !cred.password) return;
     this._autoTried = true;
     this.setData({
       mode: 'login',
-      platform: 'chaoxing',
+      platform: rc ? 'yuketang' : 'chaoxing',
       username: cred.username,
       password: '',
       autoTip: '正在自动登录…',
     });
-    this.doLoginChaoxing(cred.username, cred.password, true);
+    if (rc) this.doLoginYuketang(cred.username, cred.password, true);
+    else this.doLoginChaoxing(cred.username, cred.password, true);
   },
 
   onRememberChange(e) {
@@ -131,7 +162,7 @@ Page({
     const cred = store.getCredential('chaoxing');
     this.setData({
       mode: 'login',
-      platform: 'chaoxing',
+      platform: cred ? 'chaoxing' : 'yuketang',
       username: cred ? cred.username : '',
       password: '',
       qrMode: false,
@@ -288,50 +319,58 @@ Page({
 
   // ---------------------------------------------------------- 雨课堂登录
 
-  async onLoginYuketang() {
+  onLoginYuketang() {
     const account = this.data.username.trim();
     const password = this.data.password;
     if (!account || !password) {
       wx.showToast({ title: '请填写手机号/邮箱和密码', icon: 'none' });
       return;
     }
+    this.doLoginYuketang(account, password, false);
+  },
 
-    this.setData({ submitting: true });
-    this.appendLog('① 雨课堂登录中…');
+  async doLoginYuketang(account, password, silent) {
+    this.setData({ submitting: true, autoTip: silent ? '正在自动登录雨课堂…' : '' });
+    this.appendLog('① 雨课堂登录中（' + this.data.rcServerLabel + '）…');
     try {
       const res = await yuketang.login(2, account, password);
       if (!res.ok) {
-        this.setData({ submitting: false });
-        wx.showModal({
-          title: '雨课堂登录失败',
-          content:
-            (res.message || '未知错误') +
-            '\n\n雨课堂 App 登录需要腾讯防水墙 ticket，小程序里没有对应实现。若一直失败，可以先用学习通账号完成普通签到与扫码签到。',
-          showCancel: false,
-        });
+        this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (res.message || '未知错误') : '' });
+        if (!silent) {
+          wx.showModal({
+            title: '雨课堂登录失败',
+            content:
+              (res.message || '未知错误') +
+              '\n\n当前服务器：' + this.data.rcServerLabel +
+              '。若你是长江雨课堂用户，请在上方「服务器」里确认选的是长江雨课堂。\n雨课堂 App 登录需要腾讯防水墙 ticket，小程序里没有实现，被拦时会返回验证类错误。',
+            showCancel: false,
+          });
+        }
         return;
       }
 
       const user = await yuketang.getUserInfo('');
       if (!user) {
-        this.setData({ submitting: false });
-        wx.showModal({
-          title: '获取用户信息失败',
-          content: '登录返回成功，但用户信息接口未取到数据。',
-          showCancel: false,
-        });
+        this.setData({ submitting: false, autoTip: silent ? '自动登录失败：用户信息未取到' : '' });
+        if (!silent) {
+          wx.showModal({
+            title: '获取用户信息失败',
+            content: '登录返回成功，但用户信息接口未取到数据。',
+            showCancel: false,
+          });
+        }
         return;
       }
       store.addAccount(user);
       store.setCurrentSession(user.uid);
       if (this.data.remember) store.saveCredential('yuketang', account, password);
       this.appendLog('② 雨课堂账号已保存 ' + user.name);
-      this.setData({ submitting: false, password: '' });
+      this.setData({ submitting: false, password: '', autoTip: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });
       this.closeLogin();
       wx.navigateTo({ url: '/pages/courses/courses' });
     } catch (e) {
-      this.setData({ submitting: false });
+      this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (e && e.message ? e.message : String(e)) : '' });
       this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));
     }
   },

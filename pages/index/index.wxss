@@ -58,3 +58,9 @@
   font-size: 26rpx;
   color: #6b7280;
 }
+
+.picker-value {
+  font-size: 26rpx;
+  color: #3b7cff;
+  padding: 8rpx 0;
+}

@@ -7,7 +7,7 @@ const COURSE_KEY = 'ch_course_settings';
 // 默认值对齐 Flutter 端
 const DEFAULTS = {
   // 雨课堂
-  rcServer: 'yuketang', // yuketang | pro | changjiang | huanghe
+  rcServer: 'changjiang', // 默认长江雨课堂；yuketang | pro | changjiang | huanghe
   useSource91: true, // 一键直签 source=91（服务端遗留兼容，随时可能失效）
   // AI 自动答题（PPT 课堂）
   enableAiAnswer: false,

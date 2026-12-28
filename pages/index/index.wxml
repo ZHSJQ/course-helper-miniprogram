@@ -73,6 +73,14 @@
         </view>
       </view>
 
+      <!-- 雨课堂服务器 -->
+      <view wx:if="{{platform === 'yuketang'}}" class="switch-row">
+        <text class="switch-label">服务器</text>
+        <picker range="{{rcServers}}" range-key="label" value="{{rcServerIndex}}" bindchange="onServerChange">
+          <view class="picker-value">{{rcServerLabel}} ▾</view>
+        </picker>
+      </view>
+
       <!-- 学习通扫码 -->
       <block wx:if="{{platform === 'chaoxing' && qrMode}}">
         <view class="hint">{{qrTip}}</view>
