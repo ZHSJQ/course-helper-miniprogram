@@ -61,6 +61,7 @@
         <text class="shield-text">所有登录凭据仅存于本地设备，不上传服务器</text>
       </view>
 
+      <view class="onb-link primary" bindtap="skipLogin">先不登录，随便看看 ›</view>
       <view class="onb-link" wx:if="{{accounts.length > 0}}" bindtap="openAccounts">已有 {{accounts.length}} 个账号，去账号管理 ›</view>
     </view>
   </block>
@@ -203,6 +204,7 @@
         <text class="shield-text">所有登录凭据仅存于本地设备，不上传服务器</text>
       </view>
 
+      <view class="onb-link primary" bindtap="skipLogin">先不登录，随便看看 ›</view>
       <view class="onb-link" bindtap="backToServer">‹ 返回选择服务器</view>
     </view>
 

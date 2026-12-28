@@ -41,6 +41,7 @@ Page({
   data: {
     hi: null,
     initial: '课',
+    guest: false,
     hasLive: false,
     statusBar: 20,
     canBack: false,
@@ -74,6 +75,7 @@ Page({
 
   onShow() {
     this.refreshHi();
+    if (this.data.guest && store.getCurrentUser()) this.loadCourses();
   },
 
   // 问候卡：日期 / 星期 / 今天什么日子 / 一句祝福，按本地时间实时算
@@ -133,11 +135,24 @@ Page({
   async loadCourses() {
     const user = store.getCurrentUser();
     if (!user) {
-      this.setData({ error: '未登录，请先返回首页添加账号' });
+      // 游客模式：不登录也能进来看，只是没有课程数据
+      this.setData({
+        guest: true,
+        loading: false,
+        error: '',
+        user: null,
+        courses: [],
+        platformLabel: '未登录',
+        hasLive: false,
+        nowTitle: '先随便看看，登录后同步课程',
+        lastRefresh: '',
+        initial: '访',
+      });
       return;
     }
 
     this.setData({
+      guest: false,
       loading: true,
       error: '',
       user: user,
@@ -251,7 +266,13 @@ Page({
       wx.navigateBack();
       return;
     }
-    wx.navigateTo({ url: '/pages/index/index?stage=accounts' });
+    const stage = this.data.guest ? 'server' : 'accounts';
+    wx.navigateTo({ url: '/pages/index/index?stage=' + stage });
+  },
+
+  // 游客点「去登录」
+  goLogin() {
+    wx.navigateTo({ url: '/pages/index/index?stage=server' });
   },
 
   goSettings() {

@@ -75,6 +75,10 @@ Page({
   qrTimer: null,
 
   onLoad(query) {
+    if (query && query.stage === 'server') {
+      this.setData({ stage: 'server', mode: 'login' });
+      return;
+    }
     if (query && query.stage === 'accounts') {
       this.setData({ stage: 'accounts', mode: 'list' });
       this.refreshAccounts();
@@ -501,6 +505,13 @@ Page({
     this.stopQRPolling();
     this.stopRCQRPolling();
     this.setData({ stage: 'server', rcQrImage: '', rcQrTip: '', qrImage: '', qrTip: '' });
+  },
+
+  // 游客入口：不登录直接进首页
+  skipLogin() {
+    this.stopQRPolling();
+    this.stopRCQRPolling();
+    wx.reLaunch({ url: '/pages/courses/courses' });
   },
 
   openAccounts() {

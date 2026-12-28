@@ -1,7 +1,7 @@
 page {
     min-height: 100%;
-    background: #f5f7fa;
-    color: #1f2329;
+    background: #f6f7fb;
+    color: #14161a;
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 }
 
@@ -20,39 +20,41 @@ button {
 .card {
     box-sizing: border-box;
     margin-bottom: 24rpx;
-    padding: 28rpx;
-    border: 2rpx solid #e5e8eb;
-    border-radius: 24rpx;
+    padding: 30rpx;
+    border: 0;
+    border-radius: 28rpx;
     background: #ffffff;
+    box-shadow: 0 10rpx 30rpx rgba(24, 32, 64, 0.06);
 }
 
 .card-title {
-    font-size: 38rpx;
-    font-weight: 600;
+    font-size: 34rpx;
+    font-weight: 700;
     line-height: 1.3;
 }
 
 .card-sub {
     margin-top: 10rpx;
-    color: #646a73;
+    color: #6b7280;
     font-size: 26rpx;
     line-height: 1.6;
 }
 
 .section-title {
-    font-size: 30rpx;
-    font-weight: 600;
+    font-size: 32rpx;
+    font-weight: 700;
 }
 
 .section-title-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-bottom: 6rpx;
 }
 
 .hint {
     margin-top: 8rpx;
-    color: #8f959e;
+    color: #868d99;
     font-size: 24rpx;
     line-height: 1.5;
 }
@@ -63,13 +65,13 @@ button {
     width: 100%;
     margin-top: 20rpx;
     padding: 22rpx 24rpx;
-    border: 2rpx solid #dee0e3;
-    border-radius: 12rpx;
+    border: 2rpx solid #e4e8f0;
+    border-radius: 16rpx;
     /* input / textarea 是原生组件，不参与微信深色模式反色：
        颜色必须显式写死，否则深色模式下会变成黑字黑底、看不见 */
-    background-color: #f7f8fa;
-    color: #1f2329;
-    caret-color: #1769e0;
+    background-color: #f7f8fb;
+    color: #14161a;
+    caret-color: #3b6bff;
     font-size: 28rpx;
 }
 
@@ -126,8 +128,8 @@ input.field {
 }
 
 .btn-outline {
-    background: #f2f3f5;
-    color: #1f2329;
+    background: #f4f6fa;
+    color: #14161a;
 }
 
 .btn-danger {
@@ -159,7 +161,7 @@ input.field {
 .label {
     width: 130rpx;
     flex-shrink: 0;
-    color: #8f959e;
+    color: #868d99;
     font-size: 26rpx;
 }
 
@@ -198,7 +200,7 @@ input.field {
 
 .item-sub {
     margin-top: 6rpx;
-    color: #8f959e;
+    color: #9aa1ab;
     font-size: 24rpx;
     line-height: 1.5;
     word-break: break-all;
@@ -215,8 +217,8 @@ input.field {
     margin-right: 10rpx;
     padding: 4rpx 14rpx;
     border-radius: 8rpx;
-    background: #eef2f9;
-    color: #1769e0;
+    background: #eef2ff;
+    color: #3b6bff;
     font-size: 22rpx;
 }
 
@@ -242,8 +244,8 @@ input.field {
 
 /* 空状态 */
 .empty {
-    padding: 80rpx 0;
-    color: #8f959e;
+    padding: 72rpx 0;
+    color: #9aa1ab;
     font-size: 28rpx;
     text-align: center;
 }
@@ -327,8 +329,8 @@ input.field {
 }
 
 .pattern-dot.on {
-    background: #1769e0;
-    border-color: #1769e0;
+    background: #3b6bff;
+    border-color: #3b6bff;
     color: #ffffff;
 }
 
@@ -352,14 +354,14 @@ input.field {
 }
 
 .option.on {
-    border-color: #1769e0;
+    border-color: #3b6bff;
     background: #eef4ff;
 }
 
 .option-key {
     width: 50rpx;
     flex-shrink: 0;
-    color: #1769e0;
+    color: #3b6bff;
     font-weight: 600;
 }
 

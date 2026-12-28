@@ -587,3 +587,69 @@
   background: #ffffff;
   color: #0f8a4d;
 }
+
+/* ================= 游客引导 ================= */
+.guest-card {
+  margin: 0 24rpx 24rpx;
+  padding: 32rpx 30rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(160deg, #eef4ff 0%, #f7faff 100%);
+  border: 2rpx solid #dbe7ff;
+}
+.guest-tag {
+  display: inline-block;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  background: #ffffff;
+  color: #3b6bff;
+  font-size: 20rpx;
+}
+.guest-title {
+  margin-top: 16rpx;
+  color: #16223f;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+.guest-sub {
+  margin-top: 12rpx;
+  color: #5b6b8c;
+  font-size: 24rpx;
+  line-height: 1.65;
+}
+.guest-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 18rpx;
+}
+.guest-point {
+  padding: 8rpx 16rpx;
+  border-radius: 10rpx;
+  background: #ffffff;
+  color: #4a5e85;
+  font-size: 21rpx;
+}
+.guest-btn {
+  margin-top: 24rpx;
+  height: 88rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #5b8cff, #3b6bff);
+  color: #ffffff;
+  font-size: 29rpx;
+  font-weight: 600;
+  text-align: center;
+  line-height: 88rpx;
+  box-shadow: 0 12rpx 26rpx rgba(59, 107, 255, 0.26);
+}
+.guest-btn-hover {
+  opacity: 0.88;
+}
+.empty-btn {
+  display: inline-block;
+  margin-top: 24rpx;
+  padding: 16rpx 44rpx;
+  border-radius: 999rpx;
+  background: #f1f4fa;
+  color: #3b6bff;
+  font-size: 26rpx;
+}

@@ -38,7 +38,8 @@
     <view class="id-main">
       <view class="id-name">{{hi.greeting || '你好'}}，{{user.name || '同学'}}<text class="id-moon" wx:if="{{hi.night}}"> 🌙</text></view>
       <view class="chips">
-        <view class="chip chip-dot">已连接{{platformLabel}}</view>
+        <view class="chip chip-dot" wx:if="{{guest}}">游客模式 · 未登录</view>
+        <view class="chip chip-dot" wx:else>已连接{{platformLabel}}</view>
         <view class="chip" wx:if="{{hasLive}}">{{courses.length}} 堂课进行中</view>
         <view class="chip" wx:elif="{{courses.length}}">{{courses.length}} 门课程</view>
         <view class="chip chip-warm" wx:if="{{hi.tag}}">{{hi.tag}}</view>
@@ -79,6 +80,19 @@
     </view>
   </view>
 
+  <!-- ================= 游客引导卡 ================= -->
+  <view class="guest-card" wx:if="{{guest}}">
+    <view class="guest-tag">游客模式</view>
+    <view class="guest-title">不登录也能用</view>
+    <view class="guest-sub">课程、签到、随堂互动需要账号数据。登录学习通或雨课堂后，这里会自动出现你正在上的课。</view>
+    <view class="guest-points">
+      <text class="guest-point">学习通</text>
+      <text class="guest-point">雨课堂</text>
+      <text class="guest-point">扫码登录</text>
+    </view>
+    <view class="guest-btn" bindtap="goLogin" hover-class="guest-btn-hover">登录后同步课程 ›</view>
+  </view>
+
   <!-- ================= 课堂高亮卡（对应竞品的自习室卡） ================= -->
   <view class="spot" wx:if="{{courses.length > 0}}">
     <view class="spot-head">
@@ -106,9 +120,9 @@
   <view class="list-head">
     <view>
       <view class="list-title">我的课程</view>
-      <view class="list-sub">{{loading ? '加载中…' : (error ? '数据异常' : '点卡片进入课程')}}</view>
+      <view class="list-sub">{{guest ? '登录后自动同步' : (loading ? '加载中…' : (error ? '数据异常' : '点卡片进入课程'))}}</view>
     </view>
-    <view class="refresh" bindtap="loadCourses" hover-class="refresh-hover">刷新</view>
+    <view class="refresh" wx:if="{{!guest}}" bindtap="loadCourses" hover-class="refresh-hover">刷新</view>
   </view>
 
   <view class="hint" wx:if="{{error}}">{{error}}</view>
@@ -135,10 +149,17 @@
     </view>
   </view>
 
-  <view class="empty-card" wx:if="{{!loading && courses.length === 0}}">
+  <view class="empty-card" wx:if="{{!loading && !guest && courses.length === 0}}">
     <view class="empty-emoji">📚</view>
     <view class="empty-title">{{error ? '暂时取不到数据' : '还没有课程'}}</view>
     <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后点刷新' : '点右上角刷新，也确认下账号选的学期对不对')}}</view>
+  </view>
+
+  <view class="empty-card" wx:if="{{!loading && guest}}">
+    <view class="empty-emoji">🌿</view>
+    <view class="empty-title">这里现在是空的</view>
+    <view class="empty-sub">登录之后，正在上的课会出现在这里；不登录也可以先看看界面。</view>
+    <view class="empty-btn" bindtap="goLogin">去登录</view>
   </view>
 
   <view class="grid" wx:if="{{loading}}">
