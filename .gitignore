@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+*.zip
+project.private.config.json
+project.config.json.bak-*

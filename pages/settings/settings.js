@@ -1,0 +1,185 @@
+// 设置页：AI 自动答题、雨课堂服务器、签到策略、位置漂移、随堂练习与数据管理。
+// 对应原工程 lib/pages/global_settings.dart。
+
+const settings = require('../../utils/settings');
+const storage = require('../../utils/store');
+const log = require('../../utils/log');
+
+const SERVERS = [
+  { key: 'yuketang', label: '雨课堂（yuketang）' },
+  { key: 'pro', label: '专业版（pro）' },
+  { key: 'changjiang', label: '长江雨课堂（changjiang）' },
+  { key: 'huanghe', label: '黄河雨课堂（huanghe）' },
+];
+
+Page({
+  data: {
+    servers: SERVERS,
+    serverIndex: 0,
+    form: {
+      enableAiAnswer: false,
+      aiUrl: '',
+      aiKey: '',
+      aiModel: '',
+      aiDelaySeconds: 0,
+      aiForceImage: false,
+      useSource91: true,
+      locationJitter: true,
+      locationJitterRatio: 0.6,
+      quizAutoFill: true,
+      quizAutoSubmit: false,
+    },
+    logs: [],
+    saved: false,
+  },
+
+  onLoad() {
+    const all = settings.getAll();
+    const serverIndex = Math.max(
+      0,
+      SERVERS.findIndex((s) => s.key === all.rcServer)
+    );
+    this.setData({
+      serverIndex: serverIndex,
+      form: {
+        enableAiAnswer: !!all.enableAiAnswer,
+        aiUrl: all.aiUrl || '',
+        aiKey: all.aiKey || '',
+        aiModel: all.aiModel || '',
+        aiDelaySeconds: Number(all.aiDelaySeconds) || 0,
+        aiForceImage: !!all.aiForceImage,
+        useSource91: all.useSource91 !== false,
+        locationJitter: all.locationJitter !== false,
+        locationJitterRatio: Number(all.locationJitterRatio) || 0.6,
+        quizAutoFill: all.quizAutoFill !== false,
+        quizAutoSubmit: !!all.quizAutoSubmit,
+      },
+    });
+    this.setData({ logs: log.tail(80) });
+  },
+
+  onServerChange(e) {
+    this.setData({ serverIndex: Number(e.detail.value) });
+  },
+
+  onInput(e) {
+    const field = e.currentTarget.dataset.field;
+    const form = Object.assign({}, this.data.form);
+    form[field] = e.detail.value;
+    this.setData({ form: form });
+  },
+
+  onNumberInput(e) {
+    const field = e.currentTarget.dataset.field;
+    const form = Object.assign({}, this.data.form);
+    const value = parseInt(e.detail.value, 10);
+    form[field] = isNaN(value) ? 0 : value;
+    this.setData({ form: form });
+  },
+
+  onRatioInput(e) {
+    const form = Object.assign({}, this.data.form);
+    let value = parseFloat(e.detail.value);
+    if (isNaN(value)) value = 0;
+    if (value < 0) value = 0;
+    if (value > 1) value = 1;
+    form.locationJitterRatio = value;
+    this.setData({ form: form });
+  },
+
+  onSwitch(e) {
+    const field = e.currentTarget.dataset.field;
+    const form = Object.assign({}, this.data.form);
+    form[field] = !!e.detail.value;
+    this.setData({ form: form });
+  },
+
+  save() {
+    const form = this.data.form;
+    const patch = {
+      rcServer: SERVERS[this.data.serverIndex].key,
+      enableAiAnswer: !!form.enableAiAnswer,
+      aiUrl: String(form.aiUrl || '').trim(),
+      aiKey: String(form.aiKey || '').trim(),
+      aiModel: String(form.aiModel || '').trim(),
+      aiDelaySeconds: Number(form.aiDelaySeconds) || 0,
+      aiForceImage: !!form.aiForceImage,
+      useSource91: !!form.useSource91,
+      locationJitter: !!form.locationJitter,
+      locationJitterRatio: Number(form.locationJitterRatio) || 0,
+      quizAutoFill: !!form.quizAutoFill,
+      quizAutoSubmit: !!form.quizAutoSubmit,
+    };
+
+    if (patch.enableAiAnswer && !patch.aiKey) {
+      wx.showModal({
+        title: '还没填 API Key',
+        content: 'AI 自动答题需要 API Key，未填写时自动答题会静默失败。仍要保存吗？',
+        success: (res) => {
+          if (res.confirm) this.commit(patch);
+        },
+      });
+      return;
+    }
+    this.commit(patch);
+  },
+
+  commit(patch) {
+    const ok = settings.setAll(patch);
+    if (!ok) {
+      wx.showToast({ title: '保存失败', icon: 'none' });
+      return;
+    }
+    wx.showToast({ title: '已保存' });
+    this.setData({ saved: true });
+  },
+
+  refreshLogs() {
+    this.setData({ logs: log.tail(80) });
+  },
+
+  copyLogs() {
+    wx.setClipboardData({ data: this.data.logs.join('\n'), success: () => wx.showToast({ title: '已复制' }) });
+  },
+
+  clearLogs() {
+    if (log.clear) log.clear();
+    this.setData({ logs: [] });
+    wx.showToast({ title: '日志已清空' });
+  },
+
+  clearCookies() {
+    wx.showModal({
+      title: '清除所有 Cookie',
+      content: '会清空学习通与雨课堂的会话，需要重新登录。账号列表会保留。',
+      success: (res) => {
+        if (!res.confirm) return;
+        const accounts = storage.getAccounts();
+        accounts.forEach((account) => {
+          storage.clearCookies(account.uid);
+          storage.clearRCToken && storage.clearRCToken(account.uid);
+        });
+        storage.clearCookies('');
+        wx.showToast({ title: '已清除' });
+      },
+    });
+  },
+
+  clearAll() {
+    wx.showModal({
+      title: '清除全部数据',
+      content: '将删除账号、Cookie、课程设置和偏好，操作不可恢复。',
+      confirmText: '确认清除',
+      success: (res) => {
+        if (!res.confirm) return;
+        try {
+          wx.clearStorageSync();
+        } catch (e) {
+          // ignore
+        }
+        this.setData({ logs: [] });
+        wx.showModal({ title: '已完成', content: '数据已清空，请重新登录。', showCancel: false });
+      },
+    });
+  },
+});

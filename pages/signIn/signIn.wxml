@@ -1,0 +1,115 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title-row">
+      <text class="card-title">{{activeName}}</text>
+      <text class="tag">{{signTypeLabel}}</text>
+    </view>
+    <view class="hint" wx:if="{{selfStatus}}">当前账号状态：{{selfStatus}}</view>
+    <view class="hint" wx:if="{{isGroupSign}}">群聊签到：只有普通 / 位置两种方式</view>
+    <view class="hint" wx:if="{{needCaptcha}}">老师开启了防作弊验证码，命中时会要求滑块验证</view>
+    <view class="hint" wx:if="{{error}}">{{error}}</view>
+    <view class="hint" wx:if="{{tip}}">{{tip}}</view>
+    <view class="notice" wx:if="{{designatedPlace}}">
+      指定地点：{{designatedPlace}}{{locationRange ? '（范围 ' + locationRange + ' 米）' : ''}}
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <view class="empty">加载签到信息…</view>
+  </view>
+
+  <!-- 普通签到 -->
+  <view class="card" wx:if="{{!loading && signType === 'normal'}}">
+    <view class="section-title">拍照签到</view>
+    <view class="hint" wx:if="{{needPhoto}}">这个签到需要照片：在下方账号列表里逐个拍照/选图后上传</view>
+    <view class="hint" wx:else>这个签到不需要照片，直接签到即可</view>
+  </view>
+
+  <!-- 手势签到 -->
+  <view class="card" wx:if="{{!loading && signType === 'pattern'}}">
+    <view class="section-title">手势签到</view>
+    <view class="pattern">
+      <view
+        class="pattern-dot {{item.on ? 'on' : ''}}"
+        wx:for="{{patternDots}}"
+        wx:key="index"
+        data-index="{{item.index}}"
+        bindtap="onPatternTap"
+        style="{{item.pos}}"
+      >{{item.index}}</view>
+    </view>
+    <view class="hint">已选：{{pattern || '（按顺序点 3×3 的九个点）'}}</view>
+    <button class="btn btn-outline" bindtap="resetPattern">重画</button>
+  </view>
+
+  <!-- 签到码 -->
+  <view class="card" wx:if="{{!loading && signType === 'code'}}">
+    <view class="section-title">签到码签到</view>
+    <view class="hint">请输入老师给出的 {{numberCount}} 位签到码</view>
+    <input class="field" type="number" maxlength="{{numberCount}}" value="{{code}}" bindinput="onCodeInput" />
+  </view>
+
+  <!-- 二维码 -->
+  <view class="card" wx:if="{{!loading && signType === 'qrcode'}}">
+    <view class="section-title">二维码签到</view>
+    <view class="hint">{{qrEnc ? '二维码已读取，可以签到' : '扫描老师大屏上的签到二维码'}}</view>
+    <button class="btn btn-primary" bindtap="onScanQR">扫描二维码</button>
+    <button class="btn btn-outline" bindtap="onPasteQR">粘贴二维码链接</button>
+  </view>
+
+  <!-- 位置 -->
+  <view class="card" wx:if="{{!loading && signType === 'location'}}">
+    <view class="section-title">位置签到</view>
+    <view wx:if="{{address}}" class="loc-box">
+      <view class="loc-address">{{address}}</view>
+      <view class="hint">经纬度：{{latitude}}, {{longitude}}</view>
+    </view>
+    <view class="hint" wx:else>还没有选择位置</view>
+    <button class="btn btn-primary" bindtap="onChooseLocation">在地图上选择位置</button>
+    <button class="btn btn-outline" bindtap="onUseCurrentLocation">使用当前定位</button>
+  </view>
+
+  <!-- 账号 -->
+  <view class="card" wx:if="{{!loading}}">
+    <view class="section-title-row">
+      <text class="section-title">签到账号（{{accounts.length}}）</text>
+      <view>
+        <text class="tag tag-grey" bindtap="selectAll">全选</text>
+        <text class="tag tag-grey" bindtap="clearAll">清空</text>
+      </view>
+    </view>
+    <view class="acc-item" wx:for="{{accounts}}" wx:key="uid">
+      <checkbox checked="{{item.selected}}" data-index="{{index}}" bindtap="toggleAccount" />
+      <view class="item-main" data-index="{{index}}" bindtap="toggleAccount">
+        <view class="acc-name">{{item.name}}</view>
+        <view class="hint" wx:if="{{item.statusText}}">
+          <text class="{{item.statusOk ? 'acc-state ok' : 'acc-state'}}">{{item.statusText}}</text>
+        </view>
+        <view class="hint" wx:if="{{item.objectId}}">照片：已就绪</view>
+      </view>
+      <view class="item-right" wx:if="{{needPhoto}}">
+        <text class="tag" data-index="{{index}}" catchtap="onPickPhoto">
+          {{item.objectId ? '重拍' : '拍照'}}
+        </text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{!loading}}">
+    <button class="btn btn-primary" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">
+      {{submitting ? '签到中…' : '立即签到'}}
+    </button>
+    <button class="btn btn-outline" bindtap="onRetry">重新加载签到信息</button>
+  </view>
+
+  <view class="card" wx:if="{{results.length > 0}}">
+    <view class="section-title">签到结果</view>
+    <view class="item" wx:for="{{results}}" wx:key="name">
+      <view class="item-main">
+        <view class="item-title">{{item.name}}</view>
+        <view class="item-sub">{{item.message}}</view>
+      </view>
+      <text class="tag {{item.ok ? 'tag-green' : 'tag-red'}}">{{item.ok ? '成功' : '失败'}}</text>
+    </view>
+  </view>
+</view>

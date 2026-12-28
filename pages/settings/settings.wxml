@@ -1,0 +1,93 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">AI 自动答题</view>
+    <view class="hint">开启后，雨课堂 PPT 课堂收到题目会自动调用你配置的大模型作答并提交。</view>
+
+    <view class="row">
+      <text class="row-label">启用自动答题</text>
+      <switch checked="{{form.enableAiAnswer}}" data-field="enableAiAnswer" bindchange="onSwitch" color="#3860f5" />
+    </view>
+
+    <view class="field-label">接口地址</view>
+    <input class="field" value="{{form.aiUrl}}" data-field="aiUrl" bindinput="onInput" placeholder="https://api.openai.com/v1/chat/completions" />
+
+    <view class="field-label">API Key</view>
+    <input class="field" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password placeholder="sk-..." />
+
+    <view class="field-label">模型</view>
+    <input class="field" value="{{form.aiModel}}" data-field="aiModel" bindinput="onInput" placeholder="gpt-4o-mini" />
+
+    <view class="field-label">延时提交（秒，0 表示收到就答）</view>
+    <input class="field" type="number" value="{{form.aiDelaySeconds}}" data-field="aiDelaySeconds" bindinput="onNumberInput" />
+    <view class="hint">延时会被理解成“剩余多少秒时提交”，若剩余时间不足则至少保留 5 秒。</view>
+
+    <view class="row">
+      <text class="row-label">强制附带 PPT 图片</text>
+      <switch checked="{{form.aiForceImage}}" data-field="aiForceImage" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="hint">题目文字为空或选项无文字时，会附带当前幻灯片图片给多模态模型。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">雨课堂</view>
+    <view class="field-label">服务器</view>
+    <picker mode="selector" range="{{servers}}" range-key="label" value="{{serverIndex}}" bindchange="onServerChange">
+      <view class="field picker-value">{{servers[serverIndex].label}}</view>
+    </picker>
+
+    <view class="row">
+      <text class="row-label">一键直签（source=91）</text>
+      <switch checked="{{form.useSource91}}" data-field="useSource91" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="hint">91 是服务端遗留的兼容入口，随时可能被关掉；失败时关掉它走新版 21 + ticket 链路。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">位置签到</view>
+    <view class="row">
+      <text class="row-label">半径内随机漂移</text>
+      <switch checked="{{form.locationJitter}}" data-field="locationJitter" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="field-label">漂移幅度（0-1，占老师半径的比例）</view>
+    <input class="field" type="digit" value="{{form.locationJitterRatio}}" data-field="locationJitterRatio" bindinput="onRatioInput" />
+    <view class="hint">多账号签到时每个账号单独抖动，避免坐标完全一致。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">随堂练习</view>
+    <view class="row">
+      <text class="row-label">自动填充标准答案</text>
+      <switch checked="{{form.quizAutoFill}}" data-field="quizAutoFill" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="row">
+      <text class="row-label">打开后自动提交</text>
+      <switch checked="{{form.quizAutoSubmit}}" data-field="quizAutoSubmit" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="hint">答案来自教师端接口返回的正确答案，部分练习可能不返回。</view>
+  </view>
+
+  <view class="card">
+    <button class="btn btn-primary" bindtap="save">保存设置</button>
+  </view>
+
+  <view class="card">
+    <view class="section-title-row">
+      <text class="card-title">运行日志</text>
+      <view class="link-row">
+        <text class="link" bindtap="refreshLogs">刷新</text>
+        <text class="link" bindtap="copyLogs">复制</text>
+        <text class="link" bindtap="clearLogs">清空</text>
+      </view>
+    </view>
+    <scroll-view class="log-box" scroll-y>
+      <view class="log-line" wx:for="{{logs}}" wx:key="index">{{item}}</view>
+      <view class="hint" wx:if="{{logs.length === 0}}">暂无日志</view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">数据管理</view>
+    <button class="btn btn-outline" bindtap="clearCookies">清除所有 Cookie</button>
+    <button class="btn btn-danger" bindtap="clearAll">清除全部数据</button>
+  </view>
+</view>

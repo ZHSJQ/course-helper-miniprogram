@@ -1,0 +1,171 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title-row">
+      <text class="card-title">{{activeName}}</text>
+      <text class="tag">{{typeLabel}}</text>
+    </view>
+    <view class="hint" wx:if="{{error}}">{{error}}</view>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <view class="empty">加载中…</view>
+  </view>
+
+  <!-- 选人 -->
+  <block wx:if="{{!loading && type === 'pick'}}">
+    <view class="card">
+      <view class="section-title-row">
+        <text class="section-title">已选 {{pickCount}} 人</text>
+        <text class="tag tag-grey" bindtap="refreshPick">刷新</text>
+      </view>
+      <view class="hint" wx:if="{{pickList.length === 0}}">还没有人被选中</view>
+      <view class="item" wx:for="{{pickList}}" wx:key="name">
+        <view class="item-main">
+          <view class="item-title">{{item.name}}</view>
+        </view>
+        <text class="tag" wx:if="{{item.score}}">{{item.score}} 分</text>
+      </view>
+      <button class="btn btn-outline" bindtap="copyPicked">复制名单</button>
+    </view>
+  </block>
+
+  <!-- 主题讨论 -->
+  <block wx:if="{{!loading && type === 'topic'}}">
+    <view class="card">
+      <view class="section-title">{{topicTitle}}</view>
+      <view class="hint">共 {{replies.length}} 条回复</view>
+    </view>
+    <view class="card" wx:if="{{replies.length > 0}}">
+      <view class="reply" wx:for="{{replies}}" wx:key="index">
+        <view class="reply-head">
+          <text class="reply-author">{{item.author}}</text>
+          <text class="reply-time">{{item.time}}</text>
+        </view>
+        <view class="reply-body">{{item.content}}</view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="section-title">发表回复</view>
+      <textarea class="field textarea" value="{{replyContent}}" bindinput="onReplyInput" placeholder="至少 10 个字" maxlength="1000" />
+      <view class="item" bindtap="toggleAnonymous">
+        <view class="item-main">
+          <text class="item-title">匿名回复</text>
+          <view class="hint">{{canAnonymous ? '当前话题允许匿名' : '当前话题不允许匿名'}}</view>
+        </view>
+        <text class="tag {{anonymous ? 'tag-green' : 'tag-grey'}}">{{anonymous ? '开' : '关'}}</text>
+      </view>
+      <button class="btn btn-primary" bindtap="submitTopic" loading="{{submitting}}" disabled="{{submitting}}">发布</button>
+    </view>
+  </block>
+
+  <!-- 评分 -->
+  <block wx:if="{{!loading && type === 'evaluate'}}">
+    <view class="card">
+      <view class="section-title">评分</view>
+      <block wx:if="{{normList.length > 0}}">
+        <view wx:for="{{normList}}" wx:key="index">
+          <view class="field-label">{{index + 1}}. {{item.name}}（满分 {{item.score}}）</view>
+          <input class="field" type="number" value="{{scores[index]}}" data-index="{{index}}" bindinput="onScoreInput" />
+        </view>
+      </block>
+      <block wx:else>
+        <view class="field-label">总分（0-100）</view>
+        <input class="field" type="number" value="{{totalScore}}" bindinput="onTotalScoreInput" />
+      </block>
+      <view class="field-label">评语（可选）</view>
+      <textarea class="field textarea" value="{{comment}}" bindinput="onCommentInput" maxlength="500" />
+      <button class="btn btn-primary" bindtap="submitEvaluate" loading="{{submitting}}" disabled="{{submitting}}">提交评分</button>
+    </view>
+  </block>
+
+  <!-- 投票 -->
+  <block wx:if="{{!loading && type === 'vote'}}">
+    <view class="card">
+      <view class="section-title">{{voteTitle}}</view>
+      <view
+        class="option {{item.name === voteSelected ? 'on' : ''}}"
+        wx:for="{{voteOptions}}"
+        wx:key="name"
+        data-name="{{item.name}}"
+        bindtap="onVoteSelect"
+      >
+        <text class="option-key">{{item.name}}</text>
+        <text>{{item.label}}</text>
+      </view>
+      <button class="btn btn-primary" bindtap="submitVote" loading="{{submitting}}" disabled="{{submitting}}">提交投票</button>
+    </view>
+  </block>
+
+  <!-- 问卷 -->
+  <block wx:if="{{!loading && type === 'questionnaire'}}">
+    <view class="card" wx:for="{{questions}}" wx:key="id">
+      <view class="section-title">{{item.index}}. {{item.content}}</view>
+      <view class="hint">{{item.typeLabel}}{{item.ismust ? ' · 必填' : ''}}</view>
+
+      <!-- 单选 / 判断 -->
+      <block wx:if="{{item.type === 0 || item.type === 16 || item.type === 3}}">
+        <view
+          class="option {{opt.on ? 'on' : ''}}"
+          wx:for="{{item.options}}"
+          wx:for-item="opt"
+          wx:for-index="oi"
+          wx:key="name"
+          data-qi="{{index}}"
+          data-oi="{{oi}}"
+          bindtap="onSingleChoose"
+        >
+          <text class="option-key">{{opt.name}}</text>
+          <text>{{opt.label}}</text>
+        </view>
+      </block>
+
+      <!-- 多选 -->
+      <block wx:if="{{item.type === 1}}">
+        <view
+          class="option {{opt.on ? 'on' : ''}}"
+          wx:for="{{item.options}}"
+          wx:for-item="opt"
+          wx:for-index="oi"
+          wx:key="name"
+          data-qi="{{index}}"
+          data-oi="{{oi}}"
+          bindtap="onMultiToggle"
+        >
+          <text class="option-key">{{opt.name}}</text>
+          <text>{{opt.label}}</text>
+        </view>
+      </block>
+
+      <!-- 简答 -->
+      <block wx:if="{{item.type === 4}}">
+        <textarea class="field textarea" value="{{item.text}}" data-qi="{{index}}" bindinput="onTextAnswer" maxlength="1000" />
+      </block>
+    </view>
+    <view class="card">
+      <button class="btn btn-primary" bindtap="submitQuestionnaire" loading="{{submitting}}" disabled="{{submitting}}">提交问卷</button>
+    </view>
+  </block>
+
+  <!-- 账号 -->
+  <view class="card" wx:if="{{!loading && type !== 'pick'}}">
+    <view class="section-title">操作账号（{{accounts.length}}）</view>
+    <view class="acc-item" wx:for="{{accounts}}" wx:key="uid" data-index="{{index}}" bindtap="toggleAccount">
+      <checkbox checked="{{item.selected}}" />
+      <view class="item-main">
+        <view class="acc-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 结果 -->
+  <view class="card" wx:if="{{results.length > 0}}">
+    <view class="section-title">提交结果</view>
+    <view class="item" wx:for="{{results}}" wx:key="name">
+      <view class="item-main">
+        <view class="item-title">{{item.name}}</view>
+        <view class="item-sub">{{item.message}}</view>
+      </view>
+      <text class="tag {{item.ok ? 'tag-green' : 'tag-red'}}">{{item.ok ? '成功' : '失败'}}</text>
+    </view>
+  </view>
+</view>

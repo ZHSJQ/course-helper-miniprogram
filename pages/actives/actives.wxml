@@ -1,0 +1,40 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title-row">
+      <text class="section-title">活动（{{actives.length}}）</text>
+      <text class="tag tag-grey" bindtap="load">刷新</text>
+    </view>
+    <view class="hint">进行中的活动才可进入；下拉可刷新列表。</view>
+    <view class="hint" wx:if="{{error}}">{{error}}</view>
+  </view>
+
+  <view class="card" wx:if="{{actives.length > 0}}">
+    <view
+      class="item"
+      wx:for="{{actives}}"
+      wx:key="id"
+      data-index="{{index}}"
+      bindtap="onTapActive"
+    >
+      <view class="item-main">
+        <view class="item-title">
+          <text class="tag {{item.status ? '' : 'tag-grey'}}">{{item.typeLabel}}</text>
+          {{item.name}}
+        </view>
+        <view class="item-sub">{{item.description || '手动结束'}}{{item.timeText ? ' · ' + item.timeText : ''}}</view>
+        <view class="item-sub">参与人数：{{item.attendNum}}</view>
+      </view>
+      <view class="item-right">
+        <text class="tag {{item.status ? 'tag-green' : 'tag-grey'}}">{{item.status ? '进行中' : '已结束'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <view class="empty">加载中…</view>
+  </view>
+
+  <view class="card" wx:if="{{!loading && actives.length === 0}}">
+    <view class="empty">暂无活动</view>
+  </view>
+</view>

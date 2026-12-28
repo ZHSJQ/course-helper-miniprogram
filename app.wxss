@@ -1,0 +1,325 @@
+page {
+    min-height: 100%;
+    background: #f5f7fa;
+    color: #1f2329;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+}
+
+button {
+    border-radius: 12rpx;
+}
+
+/* 页面容器 */
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 24rpx 24rpx 64rpx;
+}
+
+/* 卡片 */
+.card {
+    box-sizing: border-box;
+    margin-bottom: 24rpx;
+    padding: 28rpx;
+    border: 2rpx solid #e5e8eb;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.card-title {
+    font-size: 38rpx;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.card-sub {
+    margin-top: 10rpx;
+    color: #646a73;
+    font-size: 26rpx;
+    line-height: 1.6;
+}
+
+.section-title {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.hint {
+    margin-top: 8rpx;
+    color: #8f959e;
+    font-size: 24rpx;
+    line-height: 1.5;
+}
+
+/* 表单 */
+.field {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 20rpx;
+    padding: 22rpx 24rpx;
+    border: 2rpx solid #dee0e3;
+    border-radius: 12rpx;
+    background: #f7f8fa;
+    font-size: 28rpx;
+}
+
+.field-label {
+    margin-top: 24rpx;
+    color: #646a73;
+    font-size: 26rpx;
+}
+
+/* 按钮 */
+.btn {
+    margin-top: 20rpx;
+    font-size: 28rpx;
+}
+
+.btn-primary {
+    background: #1769e0;
+    color: #ffffff;
+}
+
+.btn-outline {
+    background: #f2f3f5;
+    color: #1f2329;
+}
+
+.btn-danger {
+    background: #fdecec;
+    color: #c62828;
+}
+
+.btn-small {
+    display: inline-block;
+    margin: 0;
+    padding: 0 22rpx;
+    font-size: 24rpx;
+    line-height: 56rpx;
+    height: 56rpx;
+}
+
+/* 行 */
+.row {
+    display: flex;
+    align-items: baseline;
+    padding: 16rpx 0;
+    border-top: 2rpx solid #f0f1f2;
+}
+
+.row:first-of-type {
+    margin-top: 12rpx;
+}
+
+.label {
+    width: 130rpx;
+    flex-shrink: 0;
+    color: #8f959e;
+    font-size: 26rpx;
+}
+
+.value {
+    flex: 1;
+    font-size: 28rpx;
+    word-break: break-all;
+}
+
+.mono {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 24rpx;
+}
+
+/* 列表项 */
+.item {
+    display: flex;
+    align-items: center;
+    padding: 22rpx 0;
+    border-top: 2rpx solid #f0f1f2;
+}
+
+.item:first-child {
+    border-top: none;
+}
+
+.item-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.item-title {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.item-sub {
+    margin-top: 6rpx;
+    color: #8f959e;
+    font-size: 24rpx;
+    line-height: 1.5;
+    word-break: break-all;
+}
+
+.item-right {
+    margin-left: 16rpx;
+    flex-shrink: 0;
+}
+
+/* 标签 */
+.tag {
+    display: inline-block;
+    margin-right: 10rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 8rpx;
+    background: #eef2f9;
+    color: #1769e0;
+    font-size: 22rpx;
+}
+
+.tag-grey {
+    background: #f2f3f5;
+    color: #646a73;
+}
+
+.tag-green {
+    background: #e8f6ed;
+    color: #1a7f37;
+}
+
+.tag-red {
+    background: #fdecec;
+    color: #c62828;
+}
+
+.tag-orange {
+    background: #fff3e6;
+    color: #b25e00;
+}
+
+/* 空状态 */
+.empty {
+    padding: 80rpx 0;
+    color: #8f959e;
+    font-size: 28rpx;
+    text-align: center;
+}
+
+/* 日志 */
+.log {
+    margin-top: 16rpx;
+    padding: 18rpx;
+    border-radius: 12rpx;
+    background: #1f2329;
+}
+
+.log-line {
+    display: block;
+    color: #d0d3d9;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 22rpx;
+    line-height: 1.7;
+    word-break: break-all;
+}
+
+.log-line.warn {
+    color: #f0b429;
+}
+
+.log-line.error {
+    color: #ff7875;
+}
+
+/* 账号选择 */
+.acc-item {
+    display: flex;
+    align-items: center;
+    padding: 18rpx 0;
+    border-top: 2rpx solid #f0f1f2;
+}
+
+.acc-item:first-child {
+    border-top: none;
+}
+
+.acc-name {
+    flex: 1;
+    font-size: 28rpx;
+}
+
+.acc-state {
+    font-size: 22rpx;
+    color: #8f959e;
+}
+
+.acc-state.ok {
+    color: #1a7f37;
+}
+
+.acc-state.bad {
+    color: #c62828;
+}
+
+/* 九宫格手势 */
+.pattern {
+    position: relative;
+    width: 520rpx;
+    height: 520rpx;
+    margin: 24rpx auto;
+}
+
+.pattern-dot {
+    position: absolute;
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 50%;
+    background: #eef1f5;
+    border: 4rpx solid #d6dae0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8f959e;
+    font-size: 26rpx;
+}
+
+.pattern-dot.on {
+    background: #1769e0;
+    border-color: #1769e0;
+    color: #ffffff;
+}
+
+/* 题目 */
+.problem-body {
+    font-size: 30rpx;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.option {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 14rpx;
+    padding: 18rpx;
+    border: 2rpx solid #e5e8eb;
+    border-radius: 12rpx;
+    font-size: 28rpx;
+    line-height: 1.6;
+}
+
+.option.on {
+    border-color: #1769e0;
+    background: #eef4ff;
+}
+
+.option-key {
+    width: 50rpx;
+    flex-shrink: 0;
+    color: #1769e0;
+    font-weight: 600;
+}

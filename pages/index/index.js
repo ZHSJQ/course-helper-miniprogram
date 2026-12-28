@@ -1,0 +1,332 @@
+// 首页：账号管理 + 登录 + 入口。
+// 对应原工程 lib/pages/accounts.dart、lib/pages/login.dart。
+
+const store = require('../../utils/store');
+const crypto = require('../../utils/crypto');
+const K = require('../../utils/const');
+const log = require('../../utils/log');
+const cxLogin = require('../../api/chaoxing-login');
+const yuketang = require('../../api/yuketang');
+
+Page({
+  data: {
+    mode: 'list', // list | login
+    platform: 'chaoxing', // chaoxing | yuketang
+    accounts: [],
+    currentUser: null,
+    currentUid: '',
+    submitting: false,
+    username: '',
+    password: '',
+    qrMode: false,
+    qrImage: '',
+    qrUuid: '',
+    qrEnc: '',
+    qrTip: '',
+    logs: [],
+    diag: null,
+    envTip: '若提示 url not in domain list，请在开发者工具「详情 → 本地设置」勾选「不校验合法域名」。',
+  },
+
+  qrTimer: null,
+
+  onShow() {
+    this.refreshAccounts();
+    this.refreshLogs();
+  },
+
+  onUnload() {
+    this.stopQRPolling();
+  },
+
+  refreshAccounts() {
+    const accounts = store.getAccounts().map((a) => ({
+      uid: a.uid,
+      name: a.name,
+      school: a.school,
+      phone: a.phone,
+      platform: a.platform,
+      platformLabel: a.platform === 'yuketang' ? '雨课堂' : '学习通',
+    }));
+    this.setData({
+      accounts: accounts,
+      currentUid: store.getCurrentSession() || '',
+      currentUser: store.getCurrentUser(),
+    });
+  },
+
+  refreshLogs() {
+    this.setData({ logs: log.tail(40) });
+  },
+
+  appendLog(text) {
+    log.info(text);
+    this.refreshLogs();
+  },
+
+  // ---------------------------------------------------------- 账号操作
+
+  onSwitchAccount(e) {
+    const uid = e.currentTarget.dataset.uid;
+    store.setCurrentSession(uid);
+    this.refreshAccounts();
+    wx.showToast({ title: '已切换账号', icon: 'success' });
+  },
+
+  onRemoveAccount(e) {
+    const uid = e.currentTarget.dataset.uid;
+    const account = store.getAccountById(uid);
+    wx.showModal({
+      title: '删除账号',
+      content: '确定删除 ' + (account ? account.name : uid) + ' 的登录信息？',
+      success: (res) => {
+        if (!res.confirm) return;
+        store.removeAccount(uid);
+        store.clearRCToken(uid);
+        this.refreshAccounts();
+      },
+    });
+  },
+
+  goCourses() {
+    if (!store.getCurrentSession()) {
+      wx.showToast({ title: '请先登录账号', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({ url: '/pages/courses/courses' });
+  },
+
+  goSettings() {
+    wx.navigateTo({ url: '/pages/settings/settings' });
+  },
+
+  openLogin() {
+    this.setData({
+      mode: 'login',
+      platform: 'chaoxing',
+      username: '',
+      password: '',
+      qrMode: false,
+      qrImage: '',
+    });
+    this.stopQRPolling();
+  },
+
+  closeLogin() {
+    this.stopQRPolling();
+    this.setData({ mode: 'list' });
+    this.refreshAccounts();
+  },
+
+  switchPlatform(e) {
+    this.stopQRPolling();
+    this.setData({
+      platform: e.currentTarget.dataset.platform,
+      qrMode: false,
+      qrImage: '',
+    });
+  },
+
+  toggleQR() {
+    const next = !this.data.qrMode;
+    this.setData({ qrMode: next, qrImage: '' });
+    this.stopQRPolling();
+    if (next) this.startQRLogin();
+  },
+
+  onUsernameInput(e) {
+    this.setData({ username: e.detail.value });
+  },
+
+  onPasswordInput(e) {
+    this.setData({ password: e.detail.value });
+  },
+
+  // ---------------------------------------------------------- 学习通登录
+
+  async onLoginChaoxing() {
+    const username = this.data.username.trim();
+    const password = this.data.password;
+    if (!username || !password) {
+      wx.showToast({ title: '请填写账号和密码', icon: 'none' });
+      return;
+    }
+
+    this.setData({ submitting: true });
+    this.appendLog('① 提交登录请求…');
+
+    try {
+      const res = await cxLogin.loginWeb(username, password);
+      this.appendLog('   状态码 ' + res.statusCode);
+
+      if (res.error) {
+        this.setData({ submitting: false });
+        wx.showModal({
+          title: '网络请求失败',
+          content: res.error + '\n\n' + this.data.envTip,
+          showCancel: false,
+        });
+        return;
+      }
+      if (!res.data || res.data.status !== true) {
+        this.setData({ submitting: false });
+        wx.showModal({
+          title: '登录失败',
+          content: (res.data && (res.data.msg2 || res.data.msg)) || '服务端未返回成功状态',
+          showCancel: false,
+        });
+        return;
+      }
+
+      this.appendLog('② 登录成功，拉取用户信息…');
+      const info = await cxLogin.getUserInfo('');
+      if (!info.ok || !info.user) {
+        this.setData({ submitting: false });
+        wx.showModal({
+          title: '获取用户信息失败',
+          content: '登录通过但用户信息接口未返回成功，请查看日志。',
+          showCancel: false,
+        });
+        return;
+      }
+
+      store.addAccount(info.user);
+      store.setCurrentSession(info.user.uid);
+      this.appendLog('③ 已保存账号 ' + info.user.name + '（uid=' + info.user.uid + '）');
+      this.setData({ submitting: false, password: '' });
+      wx.showToast({ title: '登录成功', icon: 'success' });
+      this.closeLogin();
+    } catch (e) {
+      this.setData({ submitting: false });
+      this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));
+    }
+  },
+
+  // 学习通扫码登录
+  async startQRLogin() {
+    this.setData({ qrTip: '正在获取二维码…' });
+    const data = await cxLogin.getQRCodeData('');
+    if (!data || !data.uuid) {
+      this.setData({ qrTip: '获取二维码失败，可改用账号密码登录' });
+      return;
+    }
+    this.setData({
+      qrUuid: data.uuid,
+      qrEnc: data.enc,
+      qrImage: cxLogin.getQRImageUrl(data.uuid),
+      qrTip: '用学习通 App 扫码并确认登录',
+    });
+
+    let count = 0;
+    this.qrTimer = setInterval(async () => {
+      count += 1;
+      if (count > 60) {
+        this.stopQRPolling();
+        this.setData({ qrTip: '二维码已过期，请重新获取' });
+        return;
+      }
+      const status = await cxLogin.checkQRAuthStatus(this.data.qrUuid, this.data.qrEnc);
+      if (!status.done) return;
+      this.stopQRPolling();
+      this.setData({ qrTip: '扫码成功，正在获取账号信息…' });
+      const info = await cxLogin.getUserInfo('');
+      if (!info.ok || !info.user) {
+        this.setData({ qrTip: '获取用户信息失败，请改用密码登录' });
+        return;
+      }
+      store.addAccount(info.user);
+      store.setCurrentSession(info.user.uid);
+      wx.showToast({ title: '扫码登录成功', icon: 'success' });
+      this.closeLogin();
+    }, 2000);
+  },
+
+  stopQRPolling() {
+    if (this.qrTimer) {
+      clearInterval(this.qrTimer);
+      this.qrTimer = null;
+    }
+  },
+
+  // ---------------------------------------------------------- 雨课堂登录
+
+  async onLoginYuketang() {
+    const account = this.data.username.trim();
+    const password = this.data.password;
+    if (!account || !password) {
+      wx.showToast({ title: '请填写手机号/邮箱和密码', icon: 'none' });
+      return;
+    }
+
+    this.setData({ submitting: true });
+    this.appendLog('① 雨课堂登录中…');
+    try {
+      const res = await yuketang.login(2, account, password);
+      if (!res.ok) {
+        this.setData({ submitting: false });
+        wx.showModal({
+          title: '雨课堂登录失败',
+          content:
+            (res.message || '未知错误') +
+            '\n\n雨课堂 App 登录需要腾讯防水墙 ticket，小程序里没有对应实现。若一直失败，可以先用学习通账号完成普通签到与扫码签到。',
+          showCancel: false,
+        });
+        return;
+      }
+
+      const user = await yuketang.getUserInfo('');
+      if (!user) {
+        this.setData({ submitting: false });
+        wx.showModal({
+          title: '获取用户信息失败',
+          content: '登录返回成功，但用户信息接口未取到数据。',
+          showCancel: false,
+        });
+        return;
+      }
+      store.addAccount(user);
+      store.setCurrentSession(user.uid);
+      this.appendLog('② 雨课堂账号已保存 ' + user.name);
+      this.setData({ submitting: false, password: '' });
+      wx.showToast({ title: '登录成功', icon: 'success' });
+      this.closeLogin();
+    } catch (e) {
+      this.setData({ submitting: false });
+      this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));
+    }
+  },
+
+  // ---------------------------------------------------------- 自检
+
+  runSelfTest() {
+    const results = [];
+    const push = (name, ok, detail) => results.push({ name: name, ok: ok, detail: detail });
+
+    const md5 = crypto.md5Hash('abc');
+    push('MD5', md5 === '900150983cd24fb0d6963f7d28e17f72', md5);
+
+    const cbc = crypto.aesCbcEncrypt('13800138000', K.Constant.webLoginKey);
+    push('AES-CBC', typeof cbc === 'string' && cbc.length > 0, String(cbc).slice(0, 24) + '…');
+
+    const ecb = crypto.aesEcbEncrypt('test', K.Constant.appLoginKey);
+    push('AES-ECB', typeof ecb === 'string' && ecb.length > 0, String(ecb).slice(0, 24) + '…');
+
+    const rsa = crypto.rsaEncrypt('hello', K.Constant.rsaKey);
+    const rsaBytes = crypto.base64Decode(rsa).length;
+    push('RSA 分段', rsaBytes % 128 === 0, rsaBytes + ' 字节');
+
+    const uid = store.getUniqueId();
+    push('设备标识', uid.length === 32, uid);
+
+    const ua = K.chaoxingUserAgent(uid);
+    push('学习通 UA', ua.indexOf('schild:') > 0, ua.slice(0, 40) + '…');
+
+    this.setData({ diag: results });
+    this.appendLog('自检完成：' + results.filter((r) => r.ok).length + '/' + results.length + ' 通过');
+  },
+
+  clearLog() {
+    log.clear();
+    this.refreshLogs();
+  },
+});

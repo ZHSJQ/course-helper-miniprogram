@@ -1,0 +1,147 @@
+<view class="page">
+  <!-- 账号列表 -->
+  <block wx:if="{{mode === 'list'}}">
+    <view class="card">
+      <view class="card-title">课程助手</view>
+      <view class="card-sub">学习通 + 雨课堂：签到、选人、讨论、评分、投票、问卷、随堂练习、PPT 课堂</view>
+      <view class="row">
+        <text class="label">当前账号</text>
+        <text class="value">{{currentUser ? currentUser.name + '（' + currentUser.school + '）' : '未登录'}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-title-row">
+        <text class="section-title">账号（{{accounts.length}}）</text>
+        <text class="tag" bindtap="openLogin">+ 添加</text>
+      </view>
+      <view wx:if="{{accounts.length === 0}}" class="hint">还没有账号，点右上角「+ 添加」登录学习通或雨课堂。</view>
+      <view
+        class="item"
+        wx:for="{{accounts}}"
+        wx:key="uid"
+        data-uid="{{item.uid}}"
+        bindtap="onSwitchAccount"
+      >
+        <view class="item-main">
+          <view class="item-title">
+            {{item.name}}
+            <text class="tag tag-grey">{{item.platformLabel}}</text>
+            <text wx:if="{{item.uid === currentUid}}" class="tag tag-green">当前</text>
+          </view>
+          <view class="item-sub">{{item.school}} · {{item.phone}}</view>
+        </view>
+        <view class="item-right">
+          <text class="tag tag-red" catchtap="onRemoveAccount" data-uid="{{item.uid}}">删除</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <button class="btn btn-primary" bindtap="goCourses" disabled="{{!currentUid}}">进入课程</button>
+      <button class="btn btn-outline" bindtap="goSettings">设置</button>
+    </view>
+
+    <view class="card">
+      <view class="section-title">环境自检</view>
+      <view class="hint">不发起网络请求，只验证加密层和存储层是否正常</view>
+      <button class="btn btn-outline" bindtap="runSelfTest">运行自检</button>
+      <view class="diag" wx:if="{{diag}}">
+        <view class="diag-row" wx:for="{{diag}}" wx:key="name">
+          <text class="diag-mark {{item.ok ? 'ok' : 'bad'}}">{{item.ok ? 'OK' : 'FAIL'}}</text>
+          <text class="diag-name">{{item.name}}</text>
+          <text class="diag-detail">{{item.detail}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 登录 -->
+  <block wx:else>
+    <view class="card">
+      <view class="section-title-row">
+        <text class="section-title">添加账号</text>
+        <text class="tag tag-grey" bindtap="closeLogin">返回</text>
+      </view>
+
+      <view class="item">
+        <view class="item-main" data-platform="chaoxing" bindtap="switchPlatform">
+          <text class="tag {{platform === 'chaoxing' ? '' : 'tag-grey'}}">学习通</text>
+        </view>
+        <view class="item-main" data-platform="yuketang" bindtap="switchPlatform">
+          <text class="tag {{platform === 'yuketang' ? '' : 'tag-grey'}}">雨课堂</text>
+        </view>
+      </view>
+
+      <!-- 学习通扫码 -->
+      <block wx:if="{{platform === 'chaoxing' && qrMode}}">
+        <view class="hint">{{qrTip}}</view>
+        <image wx:if="{{qrImage}}" class="qr-image" src="{{qrImage}}" mode="aspectFit" show-menu-by-longpress />
+        <view class="hint">长按二维码可保存图片，再用学习通 App 从相册选图登录</view>
+        <button class="btn btn-outline" bindtap="toggleQR">改用密码登录</button>
+      </block>
+
+      <!-- 账号密码 -->
+      <block wx:if="{{!qrMode}}">
+        <view class="field-label">{{platform === 'chaoxing' ? '手机号 / 学号' : '手机号 / 邮箱'}}</view>
+        <input
+          class="field"
+          value="{{username}}"
+          placeholder="{{platform === 'chaoxing' ? '手机号 / 学号' : '手机号 / 邮箱'}}"
+          bindinput="onUsernameInput"
+          disabled="{{submitting}}"
+        />
+        <view class="field-label">密码</view>
+        <input
+          class="field"
+          type="password"
+          value="{{password}}"
+          placeholder="密码"
+          bindinput="onPasswordInput"
+          disabled="{{submitting}}"
+        />
+
+        <button
+          wx:if="{{platform === 'chaoxing'}}"
+          class="btn btn-primary"
+          bindtap="onLoginChaoxing"
+          loading="{{submitting}}"
+          disabled="{{submitting}}"
+        >登录</button>
+        <button
+          wx:else
+          class="btn btn-primary"
+          bindtap="onLoginYuketang"
+          loading="{{submitting}}"
+          disabled="{{submitting}}"
+        >登录</button>
+
+        <button wx:if="{{platform === 'chaoxing'}}" class="btn btn-outline" bindtap="toggleQR">扫码登录</button>
+      </block>
+
+      <view class="hint">
+        小程序无法自定义 User-Agent 和 Referer，登录与部分接口可能被服务端拦截；遇到异常请查看下方日志。
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{logs.length > 0}}">
+      <view class="section-title-row">
+        <text class="section-title">日志</text>
+        <text class="tag tag-grey" bindtap="clearLog">清空</text>
+      </view>
+      <view class="log">
+        <text class="log-line {{item.level}}" wx:for="{{logs}}" wx:key="id">{{item.time}} {{item.text}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="card" wx:if="{{mode === 'list' && logs.length > 0}}">
+    <view class="section-title-row">
+      <text class="section-title">最近日志</text>
+      <text class="tag tag-grey" bindtap="clearLog">清空</text>
+    </view>
+    <view class="log">
+      <text class="log-line {{item.level}}" wx:for="{{logs}}" wx:key="id">{{item.time}} {{item.text}}</text>
+    </view>
+  </view>
+</view>

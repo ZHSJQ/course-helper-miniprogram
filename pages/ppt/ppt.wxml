@@ -1,0 +1,102 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title-row">
+      <text class="card-title">{{title || '课堂'}}</text>
+      <text class="tag {{connected ? 'tag-green' : 'tag-red'}}">{{statusText}}</text>
+    </view>
+    <view class="hint" wx:if="{{aiEnabled}}">AI 自动答题已开启{{countdown > 0 ? '，剩余 ' + countdown + ' 秒' : ''}}</view>
+    <view class="hint" wx:if="{{finished}}">课堂已结束</view>
+    <view class="btn-row" wx:if="{{!connected}}">
+      <button class="btn btn-outline" bindtap="reconnect">重新连接</button>
+    </view>
+  </view>
+
+  <!-- 幻灯片 -->
+  <view class="card" wx:if="{{slides.length > 0}}">
+    <view class="section-title-row">
+      <text class="section-title">第 {{currentIndex + 1}} / {{totalCount}} 页</text>
+      <text class="hint">{{slides[currentIndex].index}}</text>
+    </view>
+    <image class="ppt-image" wx:if="{{slideImage}}" src="{{slideImage}}" mode="widthFix" show-menu-by-longpress />
+    <view class="empty" wx:else>暂无画面</view>
+    <view class="btn-row">
+      <button class="btn btn-outline" bindtap="prevSlide" disabled="{{currentIndex === 0}}">上一页</button>
+      <button class="btn btn-outline" bindtap="nextSlide" disabled="{{currentIndex >= totalCount - 1}}">下一页</button>
+    </view>
+    <scroll-view class="thumb-strip" scroll-x enable-flex>
+      <view
+        class="thumb {{index === currentIndex ? 'on' : ''}}"
+        wx:for="{{slides}}"
+        wx:key="index"
+        data-index="{{index}}"
+        bindtap="previewSlide"
+      >
+        <image class="thumb-img" src="{{item.thumbnail}}" mode="aspectFit" />
+        <text class="thumb-no">{{index + 1}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 题目 -->
+  <view class="card" wx:for="{{problems}}" wx:key="problemId" wx:for-item="problem" wx:for-index="pi">
+    <view class="section-title-row">
+      <text class="section-title">{{problem.index}}. {{problem.body || '（题目内容为空）'}}</text>
+      <text class="tag {{problem.answered ? 'tag-green' : 'tag-grey'}}">{{problem.answered ? '已提交' : '待作答'}}</text>
+    </view>
+
+    <view class="option {{opt.on ? 'on' : ''}}"
+          wx:for="{{problem.options}}"
+          wx:for-item="opt"
+          wx:for-index="oi"
+          wx:key="key"
+          data-pi="{{pi}}"
+          data-oi="{{oi}}"
+          bindtap="onOptionTap">
+      <text class="option-key">{{opt.key}}</text>
+      <text>{{opt.value}}</text>
+    </view>
+
+    <block wx:if="{{problem.problemType === 4}}">
+      <input class="field"
+             wx:for="{{problem.blanks}}"
+             wx:for-item="blank"
+             wx:for-index="bi"
+             wx:key="bi"
+             value="{{blank}}"
+             placeholder="第 {{bi + 1}} 空"
+             data-pi="{{pi}}"
+             data-bi="{{bi}}"
+             bindinput="onBlankInput" />
+    </block>
+
+    <textarea wx:if="{{problem.problemType === 5}}"
+              class="field textarea"
+              value="{{problem.text}}"
+              placeholder="主观题作答"
+              data-pi="{{pi}}"
+              bindinput="onSubjectiveInput"
+              maxlength="2000" />
+
+    <button class="btn btn-primary" data-pi="{{pi}}" bindtap="submitProblem" disabled="{{problem.answered}}">提交答案</button>
+  </view>
+
+  <!-- 时间线 -->
+  <view class="card" wx:if="{{events.length > 0}}">
+    <view class="section-title">课堂动态</view>
+    <view class="event" wx:for="{{events}}" wx:key="index">
+      <text class="event-time">{{item.time}}</text>
+      <text class="tag tag-grey">{{item.type}}</text>
+      <text class="event-title">{{item.title}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{logs.length > 0}}">
+    <view class="section-title-row">
+      <text class="section-title">运行日志</text>
+      <text class="tag tag-grey" bindtap="copyLogs">复制</text>
+    </view>
+    <scroll-view class="log-box" scroll-y>
+      <view class="log-line" wx:for="{{logs}}" wx:key="index">{{item}}</view>
+    </scroll-view>
+  </view>
+</view>

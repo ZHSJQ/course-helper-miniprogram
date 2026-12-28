@@ -1,0 +1,24 @@
+.textarea {
+  min-height: 160rpx;
+  margin: 16rpx 0;
+}
+
+.btn-row {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 16rpx;
+}
+
+.btn-row .btn {
+  flex: 1;
+  margin: 0;
+}
+
+.acc-item checkbox {
+  margin-right: 16rpx;
+  transform: scale(0.85);
+}
+
+.field + .field {
+  margin-top: 12rpx;
+}

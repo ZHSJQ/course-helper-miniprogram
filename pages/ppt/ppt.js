@@ -1,0 +1,512 @@
+// 雨课堂 PPT 课堂：WebSocket 实时同步幻灯片 + 题目作答 + AI 延时自动答题。
+// 对应原工程 lib/pages/presentation/{connect,timeline,ppt_view,presentation}.dart。
+
+const store = require('../../utils/store');
+const settings = require('../../utils/settings');
+const log = require('../../utils/log');
+const rc = require('../../api/yuketang');
+const ai = require('../../api/ai');
+
+const PROBLEM_LABELS = {
+  1: '单选题',
+  2: '多选题',
+  3: '投票题',
+  4: '填空题',
+  5: '主观题',
+  6: '判断题',
+};
+
+Page({
+  data: {
+    lessonId: '',
+    presentationId: '',
+    title: '',
+    connected: false,
+    connecting: false,
+    statusText: '未连接',
+
+    slides: [],
+    currentIndex: 0,
+    slideImage: '',
+    totalCount: 0,
+    finished: false,
+
+    problems: [],
+    events: [],
+    countdown: 0,
+    aiEnabled: false,
+    logs: [],
+  },
+
+  socket: null,
+  autoTimer: null,
+  countdownTimer: null,
+  aiAnswered: {},
+
+  onLoad(query) {
+    this.setData({
+      lessonId: query.lessonId || '',
+      presentationId: query.presentationId || '',
+      title: decodeURIComponent(query.title || '课堂'),
+      aiEnabled: !!settings.get('enableAiAnswer'),
+    });
+    wx.setNavigationBarTitle({ title: this.data.title });
+
+    // 有 presentationId 先直接拉一版幻灯片，再连 WS
+    if (this.data.presentationId) {
+      this.loadPresentation(this.data.presentationId);
+    }
+    this.connect();
+  },
+
+  onUnload() {
+    this.autoTimer && clearTimeout(this.autoTimer);
+    this.countdownTimer && clearInterval(this.countdownTimer);
+    if (this.socket) {
+      try {
+        this.socket.send({ data: JSON.stringify({ op: 'leave' }) });
+      } catch (e) {
+        // ignore
+      }
+      this.socket.close();
+      this.socket = null;
+    }
+  },
+
+  addLog(text) {
+    const logs = this.data.logs.slice(-60);
+    logs.push(this.timeString() + ' ' + text);
+    this.setData({ logs: logs });
+  },
+
+  timeString() {
+    const d = new Date();
+    const p = (x) => (x < 10 ? '0' + x : '' + x);
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  },
+
+  // ---------------------------------------------------------- WebSocket
+
+  connect() {
+    const token = rc.token(store.getCurrentSession());
+    if (!token || !token.bearer) {
+      this.setData({ statusText: '未登录雨课堂，请先登录后再进入课堂' });
+      return;
+    }
+
+    this.setData({ connecting: true, statusText: '正在连接课堂…' });
+    const socket = wx.connectSocket({ url: rc.wsUrl() });
+    this.socket = socket;
+
+    socket.onOpen(() => {
+      this.setData({ connected: true, connecting: false, statusText: '已连接' });
+      this.addLog('WebSocket 已连接');
+      socket.send({
+        data: JSON.stringify({
+          op: 'hello',
+          userid: store.getCurrentSession(),
+          role: 'student',
+          auth: token.bearer,
+          lessonid: this.data.lessonId,
+        }),
+      });
+    });
+
+    socket.onMessage((res) => {
+      let msg;
+      try {
+        msg = JSON.parse(res.data);
+      } catch (e) {
+        return;
+      }
+      this.handleMessage(msg);
+    });
+
+    socket.onError(() => {
+      this.setData({ connecting: false, connected: false, statusText: '连接失败，请检查网络' });
+      this.addLog('WebSocket 连接失败');
+    });
+
+    socket.onClose(() => {
+      this.setData({ connected: false, connecting: false, statusText: '连接已断开' });
+      this.addLog('WebSocket 已断开');
+    });
+  },
+
+  async handleMessage(msg) {
+    const op = msg.op;
+    this.addLog('收到 ' + (op || '未知') + ' 消息');
+
+    if (op === 'hello') {
+      if (msg.message === 'lesson finished') {
+        this.setData({ finished: true, statusText: '课堂已结束' });
+        return;
+      }
+      const timeline = msg.timeline || [];
+      let presId = msg.presentation;
+      let slideIndex = msg.slideindex;
+      for (let i = timeline.length - 1; i >= 0; i -= 1) {
+        const event = timeline[i];
+        if (event.type === 'slide' && event.pres) {
+          presId = event.pres;
+          slideIndex = event.si;
+          break;
+        }
+      }
+      if (presId) {
+        await this.loadPresentation(presId);
+      }
+      if (slideIndex) this.toSlide(slideIndex);
+      this.addTimeline(timeline);
+      return;
+    }
+
+    if (op === 'showpresentation') {
+      if (msg.presentation && msg.presentation !== this.data.presentationId) {
+        await this.loadPresentation(msg.presentation);
+      }
+      if (msg.slideindex) this.toSlide(msg.slideindex);
+      this.addTimeline(msg.timeline || []);
+      return;
+    }
+
+    if (op === 'slide' || op === 'slidenav') {
+      const index = op === 'slide' ? msg.slideindex : msg.slide && msg.slide.si;
+      if (index) this.toSlide(index);
+      return;
+    }
+
+    if (op === 'unlockproblem') {
+      const problem = msg.problem || {};
+      const limit = Number(problem.limit) || 0;
+      const problemId = problem.prob !== undefined ? String(problem.prob) : '';
+      this.revealProblem(problemId);
+      if (limit > 0) {
+        this.setData({ countdown: limit });
+        this.startCountdown(limit);
+        this.startAutoAnswer(limit, problemId);
+      } else {
+        this.startAutoAnswer(0, problemId);
+      }
+      return;
+    }
+
+    if (op === 'extendtime') {
+      const extend = Number(msg.problem && msg.problem.extend) || 0;
+      if (extend > 0) {
+        this.setData({ countdown: this.data.countdown + extend });
+      }
+      return;
+    }
+
+    if (op === 'lessonfinished') {
+      this.setData({ finished: true, statusText: '课堂已结束' });
+      return;
+    }
+
+    if (op === 'notification') {
+      const list = msg.notifications || [];
+      list.forEach((n) => {
+        this.addEvent('通知', n.content || '', n.code || '');
+      });
+      return;
+    }
+
+    if (op === 'callpaused' && msg.event && msg.event.code === 'RANDOM_PICK') {
+      this.addEvent('随机点名', msg.event.title || '', 'RANDOM_PICK');
+    }
+  },
+
+  addTimeline(timeline) {
+    timeline.forEach((event) => {
+      if (event.type === 'slide') return;
+      const label = event.type === 'problem' ? '发布题目' : event.type || '事件';
+      this.addEvent(label, event.title || '', event.code || '');
+    });
+  },
+
+  addEvent(type, title, code) {
+    const events = this.data.events.slice(-40);
+    events.push({ type: type, title: title || '（无标题）', code: code, time: this.timeString() });
+    this.setData({ events: events });
+  },
+
+  startCountdown(seconds) {
+    this.countdownTimer && clearInterval(this.countdownTimer);
+    this.countdownTimer = setInterval(() => {
+      const left = this.data.countdown - 1;
+      if (left <= 0) {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
+        this.setData({ countdown: 0 });
+      } else {
+        this.setData({ countdown: left });
+      }
+    }, 1000);
+  },
+
+  // ---------------------------------------------------------- 幻灯片
+
+  async loadPresentation(presentationId) {
+    const data = await rc.getPresentation(store.getCurrentSession(), presentationId);
+    if (!data) {
+      this.addLog('加载幻灯片失败');
+      return;
+    }
+    const slides = (data.slides || []).map((slide) => ({
+      index: slide.index,
+      cover: slide.coverAlt || slide.cover || '',
+      thumbnail: slide.thumbnail || slide.cover || '',
+      problem: slide.problem
+        ? {
+            problemId: String(slide.problem.problemId || ''),
+            problemType: Number(slide.problem.problemType) || 0,
+            body: slide.problem.body || '',
+            options: (slide.problem.options || []).map((o) => ({
+              key: o.key,
+              value: o.value,
+              on: false,
+            })),
+            blanks: (slide.problem.blanks || []).map(() => ''),
+            answered: false,
+          }
+        : null,
+    }));
+
+    this.setData({
+      presentationId: presentationId,
+      title: data.title || this.data.title,
+      slides: slides,
+      totalCount: slides.length,
+      currentIndex: Math.min(this.data.currentIndex, Math.max(slides.length - 1, 0)),
+    });
+    this.addLog('已加载 ' + slides.length + ' 页幻灯片');
+    this.syncSlideImage();
+  },
+
+  syncSlideImage() {
+    const slide = this.data.slides[this.data.currentIndex];
+    this.setData({ slideImage: slide ? slide.cover : '' });
+  },
+
+  toSlide(index) {
+    const target = Number(index) - 1;
+    if (target < 0 || target >= this.data.slides.length) return;
+    this.setData({ currentIndex: target });
+    this.syncSlideImage();
+    // 幻灯片自带题目时自动展开
+    const slide = this.data.slides[target];
+    if (slide && slide.problem && !this.hasProblem(slide.problem.problemId)) {
+      const problems = this.data.problems.slice();
+      problems.push(Object.assign({}, slide.problem, { index: problems.length + 1 }));
+      this.setData({ problems: problems });
+    }
+  },
+
+  prevSlide() {
+    if (this.data.currentIndex > 0) {
+      this.setData({ currentIndex: this.data.currentIndex - 1 });
+      this.syncSlideImage();
+    }
+  },
+
+  nextSlide() {
+    if (this.data.currentIndex < this.data.slides.length - 1) {
+      this.setData({ currentIndex: this.data.currentIndex + 1 });
+      this.syncSlideImage();
+    }
+  },
+
+  previewSlide(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    this.setData({ currentIndex: index });
+    this.syncSlideImage();
+  },
+
+  // ---------------------------------------------------------- 题目
+
+  hasProblem(problemId) {
+    return this.data.problems.some((p) => p.problemId === problemId);
+  },
+
+  revealProblem(problemId) {
+    if (!problemId) {
+      // WS 只给了时间，题目可能在当前页
+      const slide = this.data.slides[this.data.currentIndex];
+      if (slide && slide.problem) {
+        this.startAutoAnswer(0, slide.problem.problemId);
+      }
+      return;
+    }
+
+    if (!this.hasProblem(problemId)) {
+      // 从当前或相邻幻灯片里找
+      const found = this.data.slides.find((s) => s.problem && s.problem.problemId === problemId);
+      if (found) {
+        const problems = this.data.problems.slice();
+        problems.push(Object.assign({}, found.problem, { index: problems.length + 1 }));
+        this.setData({ problems: problems });
+      } else {
+        this.addLog('未找到题目 ' + problemId);
+      }
+    }
+  },
+
+  // AI 延时答题：delay 表示"剩余多少秒时提交"
+  startAutoAnswer(totalSeconds, problemId) {
+    if (!settings.get('enableAiAnswer')) return;
+    this.autoTimer && clearTimeout(this.autoTimer);
+
+    const delay = Number(settings.get('aiDelaySeconds')) || 0;
+    let waitSeconds = 0;
+    if (delay > 0) {
+      let targetRemain = delay;
+      if (targetRemain >= totalSeconds) {
+        targetRemain = totalSeconds > 5 ? 5 : totalSeconds;
+      }
+      waitSeconds = totalSeconds - targetRemain;
+      if (waitSeconds < 0) waitSeconds = 0;
+    }
+
+    const run = () => this.autoAnswer(problemId);
+    if (waitSeconds === 0) run();
+    else {
+      this.addLog('AI 将在 ' + waitSeconds + ' 秒后作答');
+      this.autoTimer = setTimeout(run, waitSeconds * 1000);
+    }
+  },
+
+  async autoAnswer(problemId) {
+    if (!settings.get('enableAiAnswer')) return;
+    let problem = null;
+    if (problemId) problem = this.data.problems.find((p) => p.problemId === problemId) || null;
+    if (!problem) problem = this.data.problems[this.data.problems.length - 1] || null;
+    if (!problem) return;
+    if (this.aiAnswered[problem.problemId]) return;
+    this.aiAnswered[problem.problemId] = true;
+
+    this.addLog('AI 开始答题：' + (problem.body || '').slice(0, 30));
+
+    let answers = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      answers = await ai.ask(
+        {
+          body: problem.body,
+          problemType: problem.problemType,
+          options: problem.options,
+        },
+        { imageUrl: settings.get('aiForceImage') ? this.data.slideImage : '' }
+      );
+      if (answers && answers.length) break;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 2000));
+    }
+
+    if (!answers || !answers.length) {
+      delete this.aiAnswered[problem.problemId];
+      this.addLog('AI 未返回答案，已跳过');
+      return;
+    }
+
+    this.addLog('AI 答案：' + answers.join(' '));
+    await this.submitAnswer(problem, answers);
+  },
+
+  // ---------------------------------------------------------- 手动作答
+
+  onOptionTap(e) {
+    const pi = e.currentTarget.dataset.pi;
+    const oi = e.currentTarget.dataset.oi;
+    const problems = this.data.problems.slice();
+    const problem = Object.assign({}, problems[pi]);
+    const multi = problem.problemType === 2;
+    problem.options = problem.options.map((o, i) => {
+      if (multi) return i === oi ? Object.assign({}, o, { on: !o.on }) : Object.assign({}, o);
+      return Object.assign({}, o, { on: i === oi });
+    });
+    problems[pi] = problem;
+    this.setData({ problems: problems });
+  },
+
+  onBlankInput(e) {
+    const pi = e.currentTarget.dataset.pi;
+    const bi = e.currentTarget.dataset.bi;
+    const problems = this.data.problems.slice();
+    const problem = Object.assign({}, problems[pi]);
+    problem.blanks = problem.blanks.map((v, i) => (i === bi ? e.detail.value : v));
+    problems[pi] = problem;
+    this.setData({ problems: problems });
+  },
+
+  onSubjectiveInput(e) {
+    const pi = e.currentTarget.dataset.pi;
+    const problems = this.data.problems.slice();
+    problems[pi] = Object.assign({}, problems[pi], { text: e.detail.value });
+    this.setData({ problems: problems });
+  },
+
+  async submitProblem(e) {
+    const pi = Number(e.currentTarget.dataset.pi);
+    const problem = this.data.problems[pi];
+    if (!problem) return;
+
+    let answers = null;
+    if (problem.problemType === 4) {
+      answers = (problem.blanks || []).map((v) => String(v || '').trim());
+      if (answers.every((v) => !v)) {
+        wx.showToast({ title: '请填写答案', icon: 'none' });
+        return;
+      }
+    } else if (problem.problemType === 5) {
+      const text = String(problem.text || '').trim();
+      if (!text) {
+        wx.showToast({ title: '请输入作答内容', icon: 'none' });
+        return;
+      }
+      answers = [text];
+    } else {
+      answers = problem.options.filter((o) => o.on).map((o) => o.key);
+      if (!answers.length) {
+        wx.showToast({ title: '请选择答案', icon: 'none' });
+        return;
+      }
+    }
+
+    await this.submitAnswer(problem, answers);
+  },
+
+  async submitAnswer(problem, answers) {
+    const isMulti = problem.problemType === 2;
+    const resultPayload = isMulti ? answers.slice() : answers.slice(0, isMulti ? answers.length : 1);
+    const res = await rc.answerProblem(store.getCurrentSession(), problem.problemId, problem.problemType, {
+      options: problem.problemType === 5 ? undefined : resultPayload,
+      content: problem.problemType === 5 ? answers[0] : '',
+      time: Date.now(),
+    });
+
+    const ok = !!(res && res.code === 0);
+    if (ok) {
+      const problems = this.data.problems.map((p) =>
+        p.problemId === problem.problemId ? Object.assign({}, p, { answered: true }) : p
+      );
+      this.setData({ problems: problems });
+      this.addLog('提交成功：' + problem.problemId);
+      wx.showToast({ title: '提交成功' });
+    } else {
+      this.addLog('提交失败：' + ((res && res.message) || '未知错误'));
+      wx.showToast({ title: (res && res.message) || '提交失败', icon: 'none' });
+    }
+    return ok;
+  },
+
+  reconnect() {
+    if (this.socket) {
+      this.socket.close();
+      this.socket = null;
+    }
+    this.connect();
+  },
+
+  copyLogs() {
+    wx.setClipboardData({ data: this.data.logs.join('\n'), success: () => wx.showToast({ title: '日志已复制' }) });
+  },
+});

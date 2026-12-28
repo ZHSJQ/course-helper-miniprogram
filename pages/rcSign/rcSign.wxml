@@ -1,0 +1,75 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title-row">
+      <text class="card-title">{{title}}</text>
+      <text class="tag">{{mode === 'location' ? '位置签到' : '扫码签到'}}</text>
+    </view>
+    <view class="hint" wx:if="{{lessonId}}">课堂 ID：{{lessonId}}</view>
+    <view class="hint" wx:if="{{mode === 'scan'}}">扫码固定走新版链路（source=21 + ticket），不受“一键直签”开关影响。</view>
+  </view>
+
+  <!-- 扫码 -->
+  <block wx:if="{{mode === 'scan'}}">
+    <view class="card">
+      <view class="section-title">二维码内容</view>
+      <textarea class="field textarea" value="{{qrContent}}" bindinput="onQrInput" placeholder="粘贴二维码链接，或点下面按钮直接扫" maxlength="1000" />
+      <view class="btn-row">
+        <button class="btn btn-outline" bindtap="scanQr">扫一扫</button>
+        <button class="btn btn-primary" bindtap="submitScan" loading="{{submitting}}" disabled="{{submitting}}">提交签到</button>
+      </view>
+    </view>
+  </block>
+
+  <!-- 位置 -->
+  <block wx:if="{{mode === 'location'}}">
+    <view class="card">
+      <view class="section-title-row">
+        <text class="section-title">老师的位置信息</text>
+        <text class="tag tag-grey" bindtap="refreshEligibility">刷新</text>
+      </view>
+      <view class="hint" wx:if="{{center}}">中心点：{{center.lat}}, {{center.lng}} · 半径 {{center.radius}} 米</view>
+      <view class="hint" wx:if="{{eligibilityText}}">{{eligibilityText}}</view>
+      <view class="btn-row">
+        <button class="btn btn-outline" bindtap="useCenter">用中心点</button>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">签到坐标</view>
+      <view class="field-label">纬度</view>
+      <input class="field" value="{{latitude}}" bindinput="onLatInput" type="digit" placeholder="例如 22.256" />
+      <view class="field-label">经度</view>
+      <input class="field" value="{{longitude}}" bindinput="onLngInput" type="digit" placeholder="例如 113.541" />
+      <view class="field-label">地址描述</view>
+      <input class="field" value="{{address}}" bindinput="onAddressInput" placeholder="可选" />
+      <view class="btn-row">
+        <button class="btn btn-outline" bindtap="useCurrent">用当前定位</button>
+        <button class="btn btn-outline" bindtap="chooseLocation">地图选点</button>
+      </view>
+      <button class="btn btn-primary" bindtap="submitLocation" loading="{{submitting}}" disabled="{{submitting}}">提交位置签到</button>
+    </view>
+  </block>
+
+  <!-- 账号 -->
+  <view class="card">
+    <view class="section-title">签到账号（{{accounts.length}}）</view>
+    <view class="hint" wx:if="{{accounts.length === 0}}">没有已登录雨课堂的账号，请先回首页登录。</view>
+    <view class="acc-item" wx:for="{{accounts}}" wx:key="uid" data-index="{{index}}" bindtap="toggleAccount">
+      <checkbox checked="{{item.selected}}" />
+      <view class="item-main">
+        <view class="acc-name">{{item.name}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{results.length > 0}}">
+    <view class="section-title">签到结果</view>
+    <view class="item" wx:for="{{results}}" wx:key="name">
+      <view class="item-main">
+        <view class="item-title">{{item.name}}</view>
+        <view class="item-sub">{{item.message}}</view>
+      </view>
+      <text class="tag {{item.ok ? 'tag-green' : 'tag-red'}}">{{item.ok ? '成功' : '失败'}}</text>
+    </view>
+  </view>
+</view>

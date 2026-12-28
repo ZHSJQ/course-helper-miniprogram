@@ -1,0 +1,42 @@
+.textarea {
+  min-height: 180rpx;
+  margin-top: 16rpx;
+}
+
+.reply {
+  padding: 20rpx 0;
+  border-top: 2rpx solid #f0f1f2;
+}
+
+.reply:first-child {
+  border-top: none;
+}
+
+.reply-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.reply-author {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.reply-time {
+  color: #8f959e;
+  font-size: 22rpx;
+}
+
+.reply-body {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.acc-item checkbox {
+  margin-right: 16rpx;
+  transform: scale(0.85);
+}

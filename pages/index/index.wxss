@@ -1,0 +1,49 @@
+.qr-image {
+  display: block;
+  width: 420rpx;
+  height: 420rpx;
+  margin: 24rpx auto;
+  border: 2rpx solid #e5e8eb;
+  border-radius: 16rpx;
+  background: #ffffff;
+}
+
+.diag {
+  margin-top: 24rpx;
+}
+
+.diag-row {
+  display: flex;
+  align-items: baseline;
+  padding: 14rpx 0;
+  border-top: 2rpx solid #f0f1f2;
+}
+
+.diag-mark {
+  width: 84rpx;
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.diag-mark.ok {
+  color: #1a7f37;
+}
+
+.diag-mark.bad {
+  color: #c62828;
+}
+
+.diag-name {
+  width: 180rpx;
+  flex-shrink: 0;
+  font-size: 26rpx;
+}
+
+.diag-detail {
+  flex: 1;
+  color: #646a73;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  word-break: break-all;
+}
