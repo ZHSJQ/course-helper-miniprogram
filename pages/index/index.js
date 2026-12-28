@@ -25,6 +25,8 @@ Page({
     qrTip: '',
     logs: [],
     diag: null,
+    remember: true,
+    autoTip: '',
     envTip: '若提示 url not in domain list，请在开发者工具「详情 → 本地设置」勾选「不校验合法域名」。',
   },
 
@@ -33,6 +35,30 @@ Page({
   onShow() {
     this.refreshAccounts();
     this.refreshLogs();
+    this.tryAutoLogin();
+  },
+
+  // 有上次保存的账号就直接静默登录，省掉每次输入密码
+  tryAutoLogin() {
+    if (this._autoTried) return;
+    if (this.data.mode !== 'list') return;
+    if (store.getAccounts().length > 0) return;
+    const cred = store.getCredential('chaoxing');
+    if (!cred || !cred.username || !cred.password) return;
+    this._autoTried = true;
+    this.setData({
+      mode: 'login',
+      platform: 'chaoxing',
+      username: cred.username,
+      password: '',
+      autoTip: '正在自动登录…',
+    });
+    this.doLoginChaoxing(cred.username, cred.password, true);
+  },
+
+  onRememberChange(e) {
+    this.setData({ remember: !!e.detail.value });
+    if (!e.detail.value) store.clearCredential();
   },
 
   onUnload() {
@@ -83,6 +109,7 @@ Page({
         if (!res.confirm) return;
         store.removeAccount(uid);
         store.clearRCToken(uid);
+        if (store.getAccounts().length === 0) store.clearCredential();
         this.refreshAccounts();
       },
     });
@@ -101,13 +128,15 @@ Page({
   },
 
   openLogin() {
+    const cred = store.getCredential('chaoxing');
     this.setData({
       mode: 'login',
       platform: 'chaoxing',
-      username: '',
+      username: cred ? cred.username : '',
       password: '',
       qrMode: false,
       qrImage: '',
+      autoTip: '',
     });
     this.stopQRPolling();
   },
@@ -144,15 +173,19 @@ Page({
 
   // ---------------------------------------------------------- 学习通登录
 
-  async onLoginChaoxing() {
+  onLoginChaoxing() {
     const username = this.data.username.trim();
     const password = this.data.password;
     if (!username || !password) {
       wx.showToast({ title: '请填写账号和密码', icon: 'none' });
       return;
     }
+    this.doLoginChaoxing(username, password, false);
+  },
 
+  async doLoginChaoxing(username, password, silent) {
     this.setData({ submitting: true });
+    if (silent) this.setData({ autoTip: '正在自动登录…' });
     this.appendLog('① 提交登录请求…');
 
     try {
@@ -160,44 +193,49 @@ Page({
       this.appendLog('   状态码 ' + res.statusCode);
 
       if (res.error) {
-        this.setData({ submitting: false });
-        wx.showModal({
-          title: '网络请求失败',
-          content: res.error + '\n\n' + this.data.envTip,
-          showCancel: false,
-        });
+        this.setData({ submitting: false, autoTip: silent ? '自动登录失败：网络请求出错，请手动输入密码' : '' });
+        if (!silent) {
+          wx.showModal({
+            title: '网络请求失败',
+            content: res.error + '\n\n' + this.data.envTip,
+            showCancel: false,
+          });
+        }
         return;
       }
       if (!res.data || res.data.status !== true) {
-        this.setData({ submitting: false });
-        wx.showModal({
-          title: '登录失败',
-          content: (res.data && (res.data.msg2 || res.data.msg)) || '服务端未返回成功状态',
-          showCancel: false,
-        });
+        const msg = (res.data && (res.data.msg2 || res.data.msg)) || '服务端未返回成功状态';
+        this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + msg : '' });
+        if (!silent) {
+          wx.showModal({ title: '登录失败', content: msg, showCancel: false });
+        }
         return;
       }
 
       this.appendLog('② 登录成功，拉取用户信息…');
       const info = await cxLogin.getUserInfo('');
       if (!info.ok || !info.user) {
-        this.setData({ submitting: false });
-        wx.showModal({
-          title: '获取用户信息失败',
-          content: '登录通过但用户信息接口未返回成功，请查看日志。',
-          showCancel: false,
-        });
+        this.setData({ submitting: false, autoTip: silent ? '自动登录失败：用户信息未取到' : '' });
+        if (!silent) {
+          wx.showModal({
+            title: '获取用户信息失败',
+            content: '登录通过但用户信息接口未返回成功，请查看日志。',
+            showCancel: false,
+          });
+        }
         return;
       }
 
       store.addAccount(info.user);
       store.setCurrentSession(info.user.uid);
+      if (this.data.remember) store.saveCredential('chaoxing', username, password);
       this.appendLog('③ 已保存账号 ' + info.user.name + '（uid=' + info.user.uid + '）');
-      this.setData({ submitting: false, password: '' });
+      this.setData({ submitting: false, password: '', autoTip: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });
       this.closeLogin();
+      wx.navigateTo({ url: '/pages/courses/courses' });
     } catch (e) {
-      this.setData({ submitting: false });
+      this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (e && e.message ? e.message : String(e)) : '' });
       this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));
     }
   },
@@ -286,10 +324,12 @@ Page({
       }
       store.addAccount(user);
       store.setCurrentSession(user.uid);
+      if (this.data.remember) store.saveCredential('yuketang', account, password);
       this.appendLog('② 雨课堂账号已保存 ' + user.name);
       this.setData({ submitting: false, password: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });
       this.closeLogin();
+      wx.navigateTo({ url: '/pages/courses/courses' });
     } catch (e) {
       this.setData({ submitting: false });
       this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));

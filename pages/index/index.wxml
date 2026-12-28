@@ -77,12 +77,13 @@
       <block wx:if="{{platform === 'chaoxing' && qrMode}}">
         <view class="hint">{{qrTip}}</view>
         <image wx:if="{{qrImage}}" class="qr-image" src="{{qrImage}}" mode="aspectFit" show-menu-by-longpress />
-        <view class="hint">长按二维码可保存图片，再用学习通 App 从相册选图登录</view>
-        <button class="btn btn-outline" bindtap="toggleQR">改用密码登录</button>
+        <view class="hint">同机登录最快的方式：长按保存这张码 → 打开学习通 App → 扫一扫 → 右下角「相册」选图 → 确认登录。有第二块屏幕时，直接在另一台设备用学习通扫这张码更快。</view>
+        <button class="btn btn-outline" bindtap="toggleQR">改用密码登录（推荐）</button>
       </block>
 
       <!-- 账号密码 -->
       <block wx:if="{{!qrMode}}">
+        <view wx:if="{{autoTip}}" class="hint">{{autoTip}}</view>
         <view class="field-label">{{platform === 'chaoxing' ? '手机号 / 学号' : '手机号 / 邮箱'}}</view>
         <input
           class="field"
@@ -115,6 +116,11 @@
           loading="{{submitting}}"
           disabled="{{submitting}}"
         >登录</button>
+
+        <view class="switch-row">
+          <text class="switch-label">记住密码，下次打开自动登录</text>
+          <switch checked="{{remember}}" bindchange="onRememberChange" color="#3b7cff" />
+        </view>
 
         <button wx:if="{{platform === 'chaoxing'}}" class="btn btn-outline" bindtap="toggleQR">扫码登录</button>
       </block>

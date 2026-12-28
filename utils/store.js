@@ -164,6 +164,66 @@ function clearRCToken(uid) {
   }
 }
 
+
+// ---------------------------------------------------------- 自动登录凭证
+// 只做可逆混淆，避免密码以明文躺在 storage 里被直接看到。
+const CRED_KEY = 'login_cred_v1';
+const CRED_SALT = 'courseHelper.LOGIN';
+
+function xorHex(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i) ^ CRED_SALT.charCodeAt(i % CRED_SALT.length);
+    out += ('0000' + c.toString(16)).slice(-4);
+  }
+  return out;
+}
+
+function unxorHex(hex) {
+  if (!hex) return '';
+  let out = '';
+  for (let i = 0; i + 4 <= hex.length; i += 4) {
+    const c = parseInt(hex.slice(i, i + 4), 16) ^ CRED_SALT.charCodeAt((i / 4) % CRED_SALT.length);
+    out += String.fromCharCode(c);
+  }
+  return out;
+}
+
+function saveCredential(platform, username, password) {
+  try {
+    const all = readJSON(CRED_KEY, {});
+    all[platform] = { u: username, p: xorHex(password || ''), t: Date.now() };
+    wx.setStorageSync(CRED_KEY, JSON.stringify(all));
+  } catch (e) {
+    // 忽略
+  }
+}
+
+function getCredential(platform) {
+  try {
+    const all = readJSON(CRED_KEY, {});
+    const item = all[platform];
+    if (!item || !item.u) return null;
+    return { username: item.u, password: unxorHex(item.p) };
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearCredential(platform) {
+  try {
+    const all = readJSON(CRED_KEY, {});
+    if (platform) delete all[platform];
+    else {
+      wx.removeStorageSync(CRED_KEY);
+      return;
+    }
+    wx.setStorageSync(CRED_KEY, JSON.stringify(all));
+  } catch (e) {
+    // 忽略
+  }
+}
+
 module.exports = {
   getCookies: getCookies,
   setCookies: setCookies,
@@ -181,4 +241,7 @@ module.exports = {
   setRCToken: setRCToken,
   getRCToken: getRCToken,
   clearRCToken: clearRCToken,
+  saveCredential: saveCredential,
+  getCredential: getCredential,
+  clearCredential: clearCredential,
 };
