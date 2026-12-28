@@ -36,6 +36,10 @@ Page({
     ],
     rcServerIndex: 0,
     rcServerLabel: '长江雨课堂（changjiang）',
+    rcLoginMode: 'password', // password | code
+    code: '',
+    codeSending: false,
+    codeCountdown: 0,
     envTip: '若提示 url not in domain list，请在开发者工具「详情 → 本地设置」勾选「不校验合法域名」。',
   },
 
@@ -83,8 +87,60 @@ Page({
       password: '',
       autoTip: '正在自动登录…',
     });
-    if (rc) this.doLoginYuketang(cred.username, cred.password, true);
+    if (rc) this.doLoginYuketang(cred.username, cred.password, true, 2);
     else this.doLoginChaoxing(cred.username, cred.password, true);
+  },
+
+  onRcMode(e) {
+    this.setData({ rcLoginMode: e.currentTarget.dataset.m, code: '' });
+  },
+
+  onCodeInput(e) {
+    this.setData({ code: e.detail.value });
+  },
+
+  async onSendCode() {
+    const phone = this.data.username.trim();
+    if (!/^1\d{10}$/.test(phone)) {
+      wx.showToast({ title: '请输入 11 位手机号', icon: 'none' });
+      return;
+    }
+    this.setData({ codeSending: true });
+    const res = await yuketang.sendCode(phone, '', '');
+    this.setData({ codeSending: false });
+    if (res && res.code === 0) {
+      wx.showToast({ title: '验证码已发送', icon: 'success' });
+      this.startCodeCountdown();
+    } else {
+      wx.showModal({
+        title: '发送失败',
+        content:
+          ((res && (res.msg || res.message)) || '接口未返回成功') +
+          '\n\n雨课堂发送验证码同样要过腾讯防水墙（ticket / rand），小程序环境拿不到，被拦时就是这个结果。',
+        showCancel: false,
+      });
+    }
+  },
+
+  startCodeCountdown() {
+    this.clearCodeCountdown();
+    this.setData({ codeCountdown: 60 });
+    this._codeTimer = setInterval(() => {
+      const left = this.data.codeCountdown - 1;
+      if (left <= 0) {
+        this.clearCodeCountdown();
+        return;
+      }
+      this.setData({ codeCountdown: left });
+    }, 1000);
+  },
+
+  clearCodeCountdown() {
+    if (this._codeTimer) {
+      clearInterval(this._codeTimer);
+      this._codeTimer = null;
+    }
+    this.setData({ codeCountdown: 0 });
   },
 
   onRememberChange(e) {
@@ -168,6 +224,8 @@ Page({
       qrMode: false,
       qrImage: '',
       autoTip: '',
+      rcLoginMode: 'password',
+      code: '',
     });
     this.stopQRPolling();
   },
@@ -321,19 +379,29 @@ Page({
 
   onLoginYuketang() {
     const account = this.data.username.trim();
+    if (this.data.rcLoginMode === 'code') {
+      const code = this.data.code.trim();
+      if (!account || !code) {
+        wx.showToast({ title: '请填写手机号和验证码', icon: 'none' });
+        return;
+      }
+      this.doLoginYuketang(account, code, false, 3);
+      return;
+    }
     const password = this.data.password;
     if (!account || !password) {
       wx.showToast({ title: '请填写手机号/邮箱和密码', icon: 'none' });
       return;
     }
-    this.doLoginYuketang(account, password, false);
+    this.doLoginYuketang(account, password, false, 2);
   },
 
-  async doLoginYuketang(account, password, silent) {
+  async doLoginYuketang(account, password, silent, loginType) {
+    const type = loginType || 2;
     this.setData({ submitting: true, autoTip: silent ? '正在自动登录雨课堂…' : '' });
-    this.appendLog('① 雨课堂登录中（' + this.data.rcServerLabel + '）…');
+    this.appendLog('① 雨课堂登录中（' + this.data.rcServerLabel + '，' + (type === 3 ? '验证码' : '密码') + '）…');
     try {
-      const res = await yuketang.login(2, account, password);
+      const res = await yuketang.login(type, account, password);
       if (!res.ok) {
         this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (res.message || '未知错误') : '' });
         if (!silent) {
@@ -363,7 +431,7 @@ Page({
       }
       store.addAccount(user);
       store.setCurrentSession(user.uid);
-      if (this.data.remember) store.saveCredential('yuketang', account, password);
+      if (this.data.remember && type === 2) store.saveCredential('yuketang', account, password);
       this.appendLog('② 雨课堂账号已保存 ' + user.name);
       this.setData({ submitting: false, password: '', autoTip: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });

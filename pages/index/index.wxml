@@ -81,6 +81,15 @@
         </picker>
       </view>
 
+      <!-- 雨课堂登录方式 -->
+      <view wx:if="{{platform === 'yuketang' && !qrMode}}" class="switch-row">
+        <text class="switch-label">登录方式</text>
+        <view class="seg">
+          <text class="seg-item {{rcLoginMode === 'password' ? 'seg-on' : ''}}" data-m="password" bindtap="onRcMode">密码</text>
+          <text class="seg-item {{rcLoginMode === 'code' ? 'seg-on' : ''}}" data-m="code" bindtap="onRcMode">短信验证码</text>
+        </view>
+      </view>
+
       <!-- 学习通扫码 -->
       <block wx:if="{{platform === 'chaoxing' && qrMode}}">
         <view class="hint">{{qrTip}}</view>
@@ -100,15 +109,37 @@
           bindinput="onUsernameInput"
           disabled="{{submitting}}"
         />
-        <view class="field-label">密码</view>
-        <input
-          class="field"
-          type="password"
-          value="{{password}}"
-          placeholder="密码"
-          bindinput="onPasswordInput"
-          disabled="{{submitting}}"
-        />
+        <block wx:if="{{platform === 'yuketang' && rcLoginMode === 'code'}}">
+          <view class="field-label">短信验证码</view>
+          <view class="code-row">
+            <input
+              class="field code-field"
+              type="number"
+              maxlength="6"
+              value="{{code}}"
+              placeholder="6 位验证码"
+              bindinput="onCodeInput"
+              disabled="{{submitting}}"
+            />
+            <button
+              class="btn-code"
+              bindtap="onSendCode"
+              loading="{{codeSending}}"
+              disabled="{{codeCountdown > 0 || codeSending}}"
+            >{{codeCountdown > 0 ? codeCountdown + 's' : '发送验证码'}}</button>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="field-label">密码</view>
+          <input
+            class="field"
+            type="password"
+            value="{{password}}"
+            placeholder="密码"
+            bindinput="onPasswordInput"
+            disabled="{{submitting}}"
+          />
+        </block>
 
         <button
           wx:if="{{platform === 'chaoxing'}}"
