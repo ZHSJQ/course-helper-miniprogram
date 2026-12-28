@@ -66,6 +66,20 @@ function mergeSetCookie(header, existing) {
   return Object.keys(map).map((k) => ({ name: k, value: map[k] }));
 }
 
+// 把 "a=1; b=2" 这样的 Cookie 串解析成 [{name, value}]
+function parseCookieString(text) {
+  if (!text) return [];
+  return String(text)
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.indexOf('=') > 0)
+    .map((part) => ({
+      name: part.slice(0, part.indexOf('=')).trim(),
+      value: part.slice(part.indexOf('=') + 1).trim(),
+    }))
+    .filter((c) => c.name && c.name.toLowerCase() !== 'cookie');
+}
+
 function cookieHeader(cookies) {
   return cookies.map((c) => c.name + '=' + c.value).join('; ');
 }
@@ -83,6 +97,7 @@ function cookieHeader(cookies) {
  *   bodyType 'form' | 'json'
  *   timeout  超时毫秒
  *   raw      true 时返回原始字符串，不尝试 JSON 解析
+ *   manualRedirect true 时拦截 3xx 跳转，只取那一跳的响应头与 Cookie
  */
 function request(options) {
   const method = (options.method || 'GET').toUpperCase();
@@ -124,7 +139,25 @@ function request(options) {
   }
 
   return new Promise((resolve) => {
-    wx.request({
+    let settled = false;
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      resolve(payload);
+    };
+
+    // 把响应里的 Cookie 收进桶里：优先用 wx 解析好的 res.cookies，再补 Set-Cookie 头
+    const saveCookies = (resHeader, resCookies) => {
+      let merged = cookies;
+      const setCookie =
+        resHeader && (resHeader['set-cookie'] || resHeader['Set-Cookie']);
+      if (setCookie) merged = mergeSetCookie(setCookie, merged);
+      if (resCookies && resCookies.length) merged = mergeSetCookie(resCookies, merged);
+      if (merged !== cookies) store.setCookies(userId, merged);
+      return merged;
+    };
+
+    const task = wx.request({
       url: fullUrl,
       method: method,
       header: header,
@@ -132,14 +165,10 @@ function request(options) {
       timeout: options.timeout || DEFAULT_TIMEOUT,
       dataType: 'other', // 自己做 JSON 解析，避免小程序把非 JSON 响应判为失败
       responseType: 'text',
+      // manual：拦截重定向，拿到 302 那一跳的响应头（回调的 Cookie 就挂在那一跳上）
+      redirect: options.manualRedirect ? 'manual' : 'follow',
       success(res) {
-        const setCookie =
-          (res.header && (res.header['set-cookie'] || res.header['Set-Cookie'])) ||
-          null;
-        if (setCookie) {
-          const merged = mergeSetCookie(setCookie, cookies);
-          store.setCookies(userId, merged);
-        }
+        saveCookies(res.header, res.cookies);
 
         let parsed = res.data;
         if (!options.raw && typeof res.data === 'string') {
@@ -153,7 +182,7 @@ function request(options) {
           }
         }
 
-        resolve({
+        finish({
           ok: res.statusCode >= 200 && res.statusCode < 400,
           statusCode: res.statusCode,
           header: res.header || {},
@@ -163,7 +192,7 @@ function request(options) {
         });
       },
       fail(err) {
-        resolve({
+        finish({
           ok: false,
           statusCode: 0,
           header: {},
@@ -174,6 +203,28 @@ function request(options) {
         });
       },
     });
+
+    // 3xx 时客户端不跳转，onHeadersReceived 给到的就是这一跳的头
+    if (
+      options.manualRedirect &&
+      task &&
+      typeof task.onHeadersReceived === 'function'
+    ) {
+      task.onHeadersReceived((res) => {
+        const h = (res && res.header) || {};
+        saveCookies(h, res && res.cookies);
+        finish({
+          ok: true,
+          statusCode: (res && res.statusCode) || 0,
+          header: h,
+          location: h.Location || h.location || '',
+          data: null,
+          raw: '',
+          intercepted: true,
+          cookies: store.getCookies(userId),
+        });
+      });
+    }
   });
 }
 

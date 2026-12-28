@@ -238,6 +238,47 @@ Page({
     wx.navigateTo({ url: '/pages/courses/courses' });
   },
 
+  // 保底通道：重定向拦截拿不到 Cookie 时，手动粘一条会话进来
+  async onRCCookieLogin() {
+    const res = await new Promise((resolve) => {
+      wx.showModal({
+        title: '粘贴 Cookie 登录',
+        editable: true,
+        placeholderText: 'sessionid=...; csrftoken=...',
+        success: resolve,
+        fail: () => resolve({ confirm: false }),
+      });
+    });
+    if (!res || !res.confirm) return;
+    const text = String(res.content || '').trim();
+    const cookies = http.parseCookieString(text);
+    if (!cookies.some((c) => c.name === 'sessionid')) {
+      wx.showToast({ title: '需要包含 sessionid', icon: 'none' });
+      return;
+    }
+    store.setCookies('', cookies);
+    this.appendLog('① 已导入 Cookie（' + cookies.length + ' 项），正在取用户信息');
+    const user = await yuketang.getUserInfo('');
+    if (!user) {
+      this.setData({ rcQrTip: '导入的 Cookie 无效或已过期，请在浏览器重新登录后再复制一次' });
+      this.appendLog('✗ 导入 Cookie 后取用户信息失败');
+      return;
+    }
+    await this.finishYuketangCookieLogin(user);
+  },
+
+  // Cookie 登录成功后的落库流程（与扫码一致）
+  async finishYuketangCookieLogin(user) {
+    store.promoteCookies(user.uid);
+    store.addAccount(user);
+    store.setCurrentSession(user.uid);
+    this.appendLog('② 雨课堂 Cookie 登录成功：' + user.name);
+    this.setData({ password: '', autoTip: '' });
+    wx.showToast({ title: '登录成功', icon: 'success' });
+    this.closeLogin();
+    wx.navigateTo({ url: '/pages/courses/courses' });
+  },
+
   onCodeInput(e) {
     this.setData({ code: e.detail.value });
   },

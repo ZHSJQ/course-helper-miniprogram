@@ -207,29 +207,55 @@ async function pollWechatQR(uuid) {
 
 // 用 code + state 换会话：服务端会 302 并下发 Cookie
 async function wechatCallback(state, code) {
-  const res = await http.request({
-    url: baseUrl() + '/api/v3/user/login/wechat-web-callback',
-    method: 'GET',
-    params: {
-      path: '/authorize/wx-qrlogin?success=1',
-      code: code,
-      state: state,
-    },
-    headers: headers(''),
-    userId: '',
-    raw: true,
-    timeout: 20000,
-  });
+  const params = {
+    path: '/authorize/wx-qrlogin?success=1',
+    code: code,
+    state: state,
+  };
+  const call = (manual) =>
+    http.request({
+      url: baseUrl() + '/api/v3/user/login/wechat-web-callback',
+      method: 'GET',
+      params: params,
+      headers: headers(''),
+      userId: '',
+      raw: true,
+      timeout: 20000,
+      manualRedirect: manual,
+    });
+
+  // 拦截重定向：会话 Cookie 挂在 302 那一跳上，跟随跳转很容易把它丢掉
+  let res = await call(true);
+  let count = reportCallback('微信回调(拦截)', res);
+
+  // 老基础库不支持 redirect:manual 时，退回正常跟随再试一次
+  if (count === 0) {
+    res = await call(false);
+    count = reportCallback('微信回调(跟随)', res);
+  }
+
+  return { ok: res.ok, cookies: count, hasSetCookie: count > 0 };
+}
+
+// 打印一次回调的落 Cookie 情况：这行日志能直接判定问题出在哪一环
+function reportCallback(tag, res) {
   const cookies = store.getCookies('');
-  const keys = Object.keys(res.header || {});
+  const header = res.header || {};
+  const keys = Object.keys(header);
   const hasSetCookie = keys.some((k) => k.toLowerCase() === 'set-cookie');
   log.info(
-    '微信回调：status=' + (res.statusCode || 0) +
-      '，Set-Cookie=' + (hasSetCookie ? '有' : '无') +
-      '，Cookie 数=' + cookies.length +
-      '，响应头=' + keys.join(',').slice(0, 100)
+    tag +
+      '：status=' +
+      (res.statusCode || 0) +
+      '，Set-Cookie=' +
+      (hasSetCookie ? '有' : '无') +
+      '，Cookie 数=' +
+      cookies.length +
+      (res.location ? '，跳转=' + res.location : '') +
+      '，响应头=' +
+      keys.join(',').slice(0, 100)
   );
-  return { ok: res.ok, cookies: cookies.length, hasSetCookie: hasSetCookie };
+  return cookies.length;
 }
 
 // 用户信息
