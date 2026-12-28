@@ -205,7 +205,7 @@ Page({
 
     if (/domain list|not in domain/i.test(errMsg + body)) {
       return {
-        tip: '域名没放行：开发者工具里勾上「不校验合法域名」，真机要在小程序后台把它加进 request 合法域名',
+        tip: '域名没放行：详情 → 本地设置 → 勾上「不校验合法域名…」，然后关掉项目重新打开（这个开关只在打开项目时读一次）',
         detail: detail,
       };
     }
