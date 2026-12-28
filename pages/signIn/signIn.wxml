@@ -1,17 +1,19 @@
 <view class="page">
-  <view class="card">
-    <view class="section-title-row">
-      <text class="card-title">{{activeName}}</text>
-      <text class="tag">{{signTypeLabel}}</text>
+  <view class="task-head">
+    <view class="th-row">
+      <text class="th-title">{{activeName}}</text>
+      <text class="th-tag">{{signTypeLabel}}</text>
     </view>
-    <view class="hint" wx:if="{{selfStatus}}">当前账号状态：{{selfStatus}}</view>
-    <view class="hint" wx:if="{{isGroupSign}}">群聊签到：只有普通 / 位置两种方式</view>
-    <view class="hint" wx:if="{{needCaptcha}}">老师开启了防作弊验证码，命中时会要求滑块验证</view>
-    <view class="hint" wx:if="{{error}}">{{error}}</view>
-    <view class="hint" wx:if="{{tip}}">{{tip}}</view>
-    <view class="notice" wx:if="{{designatedPlace}}">
-      指定地点：{{designatedPlace}}{{locationRange ? '（范围 ' + locationRange + ' 米）' : ''}}
-    </view>
+    <view class="th-sub" wx:if="{{selfStatus}}">当前账号状态：{{selfStatus}}</view>
+    <view class="th-sub" wx:if="{{isGroupSign}}">群聊签到：只有普通 / 位置两种方式</view>
+    <view class="th-sub" wx:if="{{needCaptcha}}">老师开启了防作弊验证码，命中时会要求滑块验证</view>
+    <view class="th-sub th-sub-warn" wx:if="{{error}}">{{error}}</view>
+    <view class="th-sub" wx:if="{{tip}}">{{tip}}</view>
+  </view>
+
+  <view class="card" wx:if="{{designatedPlace}}">
+    <view class="section-title">指定地点</view>
+    <view class="hint">{{designatedPlace}}{{locationRange ? '（范围 ' + locationRange + ' 米）' : ''}}</view>
   </view>
 
   <view class="card" wx:if="{{loading}}">

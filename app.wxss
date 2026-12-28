@@ -515,3 +515,42 @@ page {
 .divider text {
     padding: 0 24rpx;
 }
+
+/* ================= 任务页头部（活动/练习/签到共用） ================= */
+.task-head {
+    margin-bottom: 24rpx;
+    padding: 32rpx 30rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(150deg, #2b3a6b 0%, #3b4b8f 55%, #6a5ac0 100%);
+}
+.th-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.th-title {
+    flex: 1;
+    min-width: 0;
+    color: #ffffff;
+    font-size: 36rpx;
+    font-weight: 700;
+    line-height: 1.4;
+}
+.th-tag {
+    margin-left: 16rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 8rpx;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 21rpx;
+    flex-shrink: 0;
+}
+.th-sub {
+    margin-top: 10rpx;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 22rpx;
+    line-height: 1.55;
+}
+.th-sub-warn {
+    color: #ffd8a8;
+}

@@ -1,11 +1,11 @@
 <view class="page">
-  <view class="card">
-    <view class="section-title-row">
-      <text class="card-title">{{activeName}}</text>
-      <text class="tag">随堂练习</text>
+  <view class="task-head">
+    <view class="th-row">
+      <text class="th-title">{{activeName}}</text>
+      <text class="th-tag">随堂练习</text>
     </view>
-    <view class="hint" wx:if="{{tip}}">{{tip}}</view>
-    <view class="hint" wx:if="{{error}}">{{error}}</view>
+    <view class="th-sub" wx:if="{{tip}}">{{tip}}</view>
+    <view class="th-sub th-sub-warn" wx:if="{{error}}">{{error}}</view>
   </view>
 
   <view class="card" wx:if="{{loading}}">

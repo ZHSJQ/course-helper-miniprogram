@@ -1,11 +1,11 @@
 <view class="page">
-  <view class="card">
-    <view class="section-title-row">
-      <text class="card-title">{{title}}</text>
-      <text class="tag">{{mode === 'location' ? '位置签到' : '扫码签到'}}</text>
+  <view class="task-head">
+    <view class="th-row">
+      <text class="th-title">{{title}}</text>
+      <text class="th-tag">{{mode === 'location' ? '位置签到' : '扫码签到'}}</text>
     </view>
-    <view class="hint" wx:if="{{lessonId}}">课堂 ID：{{lessonId}}</view>
-    <view class="hint" wx:if="{{mode === 'scan'}}">扫码固定走新版链路（source=21 + ticket），不受“一键直签”开关影响。</view>
+    <view class="th-sub" wx:if="{{lessonId}}">课堂 ID：{{lessonId}}</view>
+    <view class="th-sub" wx:if="{{mode === 'scan'}}">扫码固定走新版链路（source=21 + ticket），不受“一键直签”开关影响。</view>
   </view>
 
   <!-- 扫码 -->
