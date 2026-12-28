@@ -5,7 +5,7 @@ const log = require('./utils/log');
 
 App({
   globalData: {
-    appName: '课程助手',
+    appName: '鹊助手',
     // 跨页传参：登录成功后由首页写入，课程页读取
     pendingUser: null,
   },

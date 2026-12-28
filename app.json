@@ -13,7 +13,7 @@
     "pages/privacy/privacy"
   ],
   "window": {
-    "navigationBarTitleText": "课程助手",
+    "navigationBarTitleText": "鹊助手",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f6f7fb",

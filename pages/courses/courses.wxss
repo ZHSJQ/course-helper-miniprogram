@@ -73,7 +73,8 @@
   height: 72rpx;
   margin-right: 16rpx;
   border-radius: 50%;
-  background: transparent;
+  background: #ffffff;
+  box-shadow: 0 0 0 2rpx rgba(255, 255, 255, 0.35);
 }
 .brand-name {
   color: #ffffff;

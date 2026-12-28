@@ -8,7 +8,7 @@
       <view class="bg-brand">
         <view class="bg-logo">课</view>
         <view class="bg-brand-main">
-          <view class="bg-brand-name">课程助手</view>
+          <view class="bg-brand-name">鹊助手</view>
           <view class="bg-brand-sub">学习通 · 雨课堂</view>
         </view>
       </view>
@@ -271,7 +271,7 @@
   <!-- ================= 账号管理 ================= -->
   <block>
     <view class="card">
-      <view class="card-title">课程助手</view>
+      <view class="card-title">鹊助手</view>
       <view class="card-sub">学习通 + 雨课堂：签到、选人、讨论、评分、投票、问卷、随堂练习、PPT 课堂</view>
       <view class="row">
         <text class="label">当前账号</text>
