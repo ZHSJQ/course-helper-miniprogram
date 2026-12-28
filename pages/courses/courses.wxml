@@ -143,7 +143,11 @@
       hover-class="gcard-hover"
       hover-stay-time="80"
     >
-      <view class="gcard-top">
+      <view class="gcard-top" wx:if="{{item.cover}}">
+        <image class="gcard-cover" src="{{item.cover}}" mode="aspectFill" lazy-load data-index="{{index}}" binderror="onCoverError" />
+        <text class="gtag gtag-on-img {{item.live ? 'gtag-live' : ''}}">{{item.tag}}</text>
+      </view>
+      <view class="gcard-top" wx:else>
         <text class="gtag {{item.live ? 'gtag-live' : ''}}">{{item.tag}}</text>
         <view class="gcard-icon" style="background:{{item.tint}}">{{item.initial}}</view>
       </view>
@@ -156,13 +160,13 @@
   </view>
 
   <view class="empty-card" wx:if="{{!loading && !guest && courses.length === 0}}">
-    <view class="empty-emoji">📚</view>
+    <image class="empty-art" src="/images/empty-course.png" mode="aspectFit" />
     <view class="empty-title">{{error ? '暂时取不到数据' : '还没有课程'}}</view>
     <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后点刷新' : '点右上角刷新，也确认下账号选的学期对不对')}}</view>
   </view>
 
   <view class="empty-card" wx:if="{{!loading && guest}}">
-    <view class="empty-emoji">🌿</view>
+    <image class="empty-art" src="/images/empty-guest.png" mode="aspectFit" />
     <view class="empty-title">这里现在是空的</view>
     <view class="empty-sub">登录之后，正在上的课会出现在这里；不登录也可以先看看界面。</view>
     <view class="empty-btn" bindtap="goLogin">去登录</view>

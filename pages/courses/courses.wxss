@@ -472,9 +472,26 @@
   background: #f7f9ff;
 }
 .gcard-top {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+}
+/* 有封面时卡片顶部是一条图，标签浮在图上 */
+.gcard-cover {
+  display: block;
+  width: 100%;
+  height: 152rpx;
+  border-radius: 20rpx;
+  background: #eef1f7;
+}
+.gtag-on-img {
+  position: absolute;
+  left: 12rpx;
+  top: 12rpx;
+  background: rgba(12, 18, 38, 0.46);
+  color: #ffffff;
+  backdrop-filter: blur(6rpx);
 }
 .gtag {
   padding: 6rpx 14rpx;
@@ -662,4 +679,12 @@
 /* 游客态的点改成灰色，别暗示"已连接" */
 .chip-grey-dot::before {
   background: #b8bec8 !important;
+}
+
+/* 空状态插画：透明底 PNG，尺寸按卡宽自适应 */
+.empty-art {
+  display: block;
+  width: 300rpx;
+  height: 300rpx;
+  margin: 8rpx auto 4rpx;
 }
