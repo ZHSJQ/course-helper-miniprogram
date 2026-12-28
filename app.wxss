@@ -62,10 +62,21 @@ button {
     box-sizing: border-box;
     width: 100%;
     margin-top: 20rpx;
-    padding: 22rpx 24rpx;
+    padding: 0 24rpx;
+    height: 88rpx;
+    line-height: 44rpx;
     border: 2rpx solid #dee0e3;
     border-radius: 12rpx;
-    background: #f7f8fa;
+    /* input 是原生组件，不参与微信深色模式反色：颜色必须显式写死，否则深色下变黑字黑底 */
+    background-color: #f7f8fa;
+    color: #1f2329;
+    caret-color: #1769e0;
+    font-size: 28rpx;
+}
+
+/* 占位文字：原生组件的 placeholder 只能靠 placeholder-class 上色 */
+.field-ph {
+    color: #9aa0a6;
     font-size: 28rpx;
 }
 
