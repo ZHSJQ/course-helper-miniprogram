@@ -59,7 +59,7 @@ course-helper-miniprogram/
 ### 取码失败先看这三行
 扫码页现在会把失败原因原样摊在二维码下面（可点「复制」）：
 
-- `request:fail url not in domain list` → 域名没放行。开发者工具要勾上面的「不校验合法域名」；真机要到小程序后台 → 开发管理 → 服务器域名，把 `www.yuketang.cn`、`changjiang.yuketang.cn`、`pro.yuketang.cn`、`huanghe.yuketang.cn` 加进 **request 合法域名**，`mp.weixin.qq.com` 加进 **downloadFile 合法域名**（二维码图就在这个域名上）。
+- `request:fail url not in domain list` → 域名没放行。开发者工具的校验开关存在 `project.private.config.json`，它会覆盖 `project.config.json`，本仓库已经把它设成 `urlCheck: false`；如果你的工程里这个文件被旧值占着，删掉它重新打开项目，或手动点「详情 → 本地设置 → 不校验合法域名」。开发者工具要勾上面的「不校验合法域名」；真机要到小程序后台 → 开发管理 → 服务器域名，把 `www.yuketang.cn`、`changjiang.yuketang.cn`、`pro.yuketang.cn`、`huanghe.yuketang.cn` 加进 **request 合法域名**，`mp.weixin.qq.com` 加进 **downloadFile 合法域名**（二维码图就在这个域名上）。
 - `status=0` 且没有 url 关键字 → 没连上，多半是网络或证书。
 - `status=404/405` → 选错了服务器，回第一步换一台。
 4. 首页添加账号：学习通填手机号/学号 + 密码（或扫码），雨课堂填手机号 + 密码（部分账号需要验证码）。
