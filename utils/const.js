@@ -60,8 +60,9 @@ function chaoxingHeaders(uniqueId) {
 
 // 雨课堂请求头：x-client / xtbz 等字段是服务端识别客户端的关键
 function rainClassroomHeaders(uniqueId) {
+  // 微信会把 user-agent 当"不安全头"直接丢掉（控制台报 Refused to set unsafe header），
+  // 设了也不生效，只会让日志变红；客户端身份靠下面的 xtua / xtbz / x-client 表达。
   return {
-    'user-agent': 'Android',
     brand: BRAND + ' ' + DEVICE_MODEL,
     uuid: uniqueId || '',
     buildnumber: BUILD_NUMBER,
