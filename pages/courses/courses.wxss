@@ -65,17 +65,15 @@
   display: flex;
   align-items: center;
 }
+/* 左上角用小程序自己的图标（同一张图也能直接上传做小程序头像） */
 .brand-logo {
+  display: block;
+  flex-shrink: 0;
   width: 68rpx;
   height: 68rpx;
   margin-right: 16rpx;
   border-radius: 22rpx;
-  background: rgba(255, 255, 255, 0.94);
-  color: #34437e;
-  font-size: 34rpx;
-  font-weight: 700;
-  text-align: center;
-  line-height: 68rpx;
+  background: #3b6bff;
 }
 .brand-name {
   color: #ffffff;
