@@ -140,6 +140,10 @@
           <view class="qr-skeleton" wx:else></view>
         </view>
         <view class="qr-tip">{{rcQrTip || '正在准备二维码…'}}</view>
+        <view wx:if="{{rcQrErr}}" class="qr-err">
+          <text class="qr-err-text">{{rcQrErr}}</text>
+          <text class="qr-err-copy" catchtap="copyQRErr">复制</text>
+        </view>
         <button wx:if="{{rcQrImage}}" class="btn btn-primary btn-lg" bindtap="saveRCQRToAlbum">保存二维码到相册</button>
         <view class="qr-actions">
           <text class="qr-link" bindtap="startRCQRLogin">刷新二维码</text>

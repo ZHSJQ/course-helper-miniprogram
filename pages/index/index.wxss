@@ -691,3 +691,26 @@
 .sheet-safe {
   height: calc(24rpx + env(safe-area-inset-bottom));
 }
+
+/* 取码失败时把原始原因摊出来，方便截图反馈 */
+.qr-err {
+  margin-top: 12rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: #fdf0f0;
+  display: flex;
+  align-items: flex-start;
+}
+.qr-err-text {
+  flex: 1;
+  color: #b4342f;
+  font-size: 21rpx;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.qr-err-copy {
+  margin-left: 16rpx;
+  color: #b4342f;
+  font-size: 21rpx;
+  font-weight: 600;
+}

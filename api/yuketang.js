@@ -104,18 +104,23 @@ async function getLoginQRCode() {
     timeout: 20000,
   });
   if (!res.ok || !res.data || res.data.code !== 0) {
-    log.warn(
-      '雨课堂 pre-info 失败：' + baseUrl() + ' status=' + (res.statusCode || 0) +
-        ' body=' + String(res.raw || res.error || '').replace(/\s+/g, ' ').slice(0, 120)
-    );
-    return null;
+    const body = String(res.raw || res.error || '').replace(/\s+/g, ' ').slice(0, 160);
+    log.warn('雨课堂 pre-info 失败：' + baseUrl() + ' status=' + (res.statusCode || 0) + ' body=' + body);
+    // 把失败原因原样带出去，界面才能告诉用户到底是域名没放行还是服务器拒绝
+    return {
+      ok: false,
+      status: res.statusCode || 0,
+      errMsg: res.error || '',
+      body: body,
+      host: baseUrl().replace(/^https?:\/\//, ''),
+    };
   }
   const d = res.data.data || {};
   let image = d.qrImage || '';
   if (image && image.indexOf('data:') !== 0 && image.indexOf('http') !== 0) {
     image = 'data:image/png;base64,' + image;
   }
-  return { token: d.token || '', image: image, content: d.qrContent || '' };
+  return { ok: true, token: d.token || '', image: image, content: d.qrContent || '' };
 }
 
 // 扫码登录：长轮询，服务端 30 秒后才回，超时返回 false

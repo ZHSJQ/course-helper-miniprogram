@@ -66,6 +66,7 @@ Page({
     rcLoginMode: 'password', // password | code | qr
     rcQrImage: '',
     rcQrTip: '',
+    rcQrErr: '',
     code: '',
     codeSending: false,
     codeCountdown: 0,
@@ -193,6 +194,36 @@ Page({
     }
   },
 
+  // 把「取码失败」翻译成人能看懂的一句话，并保留原始信息给复制反馈
+  explainQRFailure(qr) {
+    const status = (qr && qr.status) || 0;
+    const errMsg = (qr && qr.errMsg) || '';
+    const body = (qr && qr.body) || '';
+    const host = (qr && qr.host) || '';
+    const detail = (host ? host + ' ' : '') + 'status=' + status +
+      (errMsg ? ' ' + errMsg : '') + (body ? ' ' + body : '');
+
+    if (/domain list|not in domain/i.test(errMsg + body)) {
+      return {
+        tip: '域名没放行：开发者工具里勾上「不校验合法域名」，真机要在小程序后台把它加进 request 合法域名',
+        detail: detail,
+      };
+    }
+    if (/timeout|timed? ?out/i.test(errMsg)) {
+      return { tip: '服务器 ' + (host || '雨课堂') + ' 响应超时，换一下网络再试', detail: detail };
+    }
+    if (status === 0) {
+      return {
+        tip: '没连上 ' + (host || '雨课堂') + '：可能是证书或网络问题，先用「诊断」看看详情',
+        detail: detail,
+      };
+    }
+    if (status === 404 || status === 405) {
+      return { tip: '这台服务器不认这个取码地址（' + status + '），可能选错了雨课堂服务器', detail: detail };
+    }
+    return { tip: '服务器拒绝了取码请求（' + status + '），详情见下方「诊断」', detail: detail };
+  },
+
   // 原版同款：GET pre-info 拿公众号二维码，再 POST /user/login {token} 长轮询
   async startRCQRLogin() {
     if (this._rcFetching) return; // 并发取码会让手里的码作废，直接忽略
@@ -200,16 +231,17 @@ Page({
     this.stopRCQRPolling();
     const run = (this._rcRun || 0) + 1;
     this._rcRun = run;
-    this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
+    this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '', rcQrErr: '' });
     this.appendLog('— 雨课堂扫码：公众号码（原版同款）—');
     // 清掉上一次流程残留的会话：取码和轮询必须在同一个会话里，否则公众号那边对不上号
     store.clearCookies('');
     const qr = await yuketang.getLoginQRCode();
     this._rcFetching = false;
     if (this._rcRun !== run) return;
-    if (!qr || !qr.token || !qr.image) {
-      this.setData({ rcQrTip: '取码失败；可切「密码」或「用剪贴板会话登录」' });
-      this.appendLog('✗ pre-info 没拿到 token/图片');
+    if (!qr || qr.ok === false || !qr.token || !qr.image) {
+      const info = this.explainQRFailure(qr);
+      this.setData({ rcQrTip: info.tip, rcQrErr: info.detail });
+      this.appendLog('✗ 取码失败：' + info.detail);
       return;
     }
     this._rcToken = qr.token;
@@ -218,6 +250,7 @@ Page({
     this.appendLog('取到新码，token 尾号 ' + String(qr.token).slice(-6) + '（扫这张才有效）');
     this.setData({
       rcQrImage: qr.image,
+      rcQrErr: '',
       rcQrTip: '先「保存二维码到相册」，再用微信「扫一扫 → 相册」选中它（这张码 5 分钟内有效，扫完别换码）',
     });
     this.pollRCQR(run);
@@ -264,6 +297,11 @@ Page({
         this.setData({ rcQrImage: nq.image, rcQrTip: '已换新码，请重新保存后再扫' });
       }
     }
+  },
+
+  copyQRErr() {
+    if (!this.data.rcQrErr) return;
+    wx.setClipboardData({ data: this.data.rcQrErr });
   },
 
   stopRCQRPolling() {

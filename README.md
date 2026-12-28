@@ -54,6 +54,14 @@ course-helper-miniprogram/
 1. 打开「微信开发者工具」→ 导入项目 → 选择本目录。
 2. AppID 可先用「测试号」（工程里是 `touristappid`）。
 3. 详情 → 本地设置 → 勾选 **不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书**。学习通和雨课堂的域名没有 ICP 备案，不勾选会直接请求失败。
+
+
+### 取码失败先看这三行
+扫码页现在会把失败原因原样摊在二维码下面（可点「复制」）：
+
+- `request:fail url not in domain list` → 域名没放行。开发者工具要勾上面的「不校验合法域名」；真机要到小程序后台 → 开发管理 → 服务器域名，把 `www.yuketang.cn`、`changjiang.yuketang.cn`、`pro.yuketang.cn`、`huanghe.yuketang.cn` 加进 **request 合法域名**，`mp.weixin.qq.com` 加进 **downloadFile 合法域名**（二维码图就在这个域名上）。
+- `status=0` 且没有 url 关键字 → 没连上，多半是网络或证书。
+- `status=404/405` → 选错了服务器，回第一步换一台。
 4. 首页添加账号：学习通填手机号/学号 + 密码（或扫码），雨课堂填手机号 + 密码（部分账号需要验证码）。
 5. 进课程 → 选课程 → 活动列表里点活动，按类型进入对应页面。
 6. 真机调试时，位置签到需要在小程序后台配置 `getLocation`、`chooseLocation` 的隐私接口权限，并在手机上授予定位权限。
