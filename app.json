@@ -14,8 +14,8 @@
   ],
   "window": {
     "navigationBarTitleText": "课程助手",
-    "navigationBarBackgroundColor": "#1f2b52",
-    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
     "backgroundColor": "#f6f7fb",
     "backgroundTextStyle": "light",
     "enablePullDownRefresh": false

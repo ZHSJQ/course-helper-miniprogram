@@ -1,5 +1,11 @@
 <view class="page">
   <view class="card">
+    <view class="card-title">账号与登录</view>
+    <view class="hint">添加、切换、删除账号，重新走一遍扫码登录流程。</view>
+    <button class="btn btn-outline" bindtap="goAccounts">管理账号</button>
+  </view>
+
+  <view class="card">
     <view class="card-title">AI 自动答题</view>
     <view class="hint">开启后，雨课堂 PPT 课堂收到题目会自动调用你配置的大模型作答并提交。</view>
 

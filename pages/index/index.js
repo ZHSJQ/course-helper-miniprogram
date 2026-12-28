@@ -12,7 +12,8 @@ const http = require('../../utils/http');
 
 Page({
   data: {
-    mode: 'list', // list | login
+    stage: 'server', // server（选服务器）→ login（登录）→ accounts（账号管理）
+    mode: 'list', // 兼容旧字段：list | login
     platform: 'chaoxing', // chaoxing | yuketang
     accounts: [],
     currentUser: null,
@@ -59,7 +60,8 @@ Page({
     ],
     serverSheetOpen: false,
     agree: true,
-    rcServerIndex: 0,
+    rcServerIndex: -1, // -1 表示还没选，按钮保持不可用（与参考图一致）
+    rcPicked: false,
     rcServerLabel: '长江雨课堂',
     rcLoginMode: 'password', // password | code | qr
     rcQrImage: '',
@@ -72,6 +74,19 @@ Page({
 
   qrTimer: null,
 
+  onLoad(query) {
+    if (query && query.stage === 'accounts') {
+      this.setData({ stage: 'accounts', mode: 'list' });
+      this.refreshAccounts();
+      return;
+    }
+    if (store.getCurrentSession && store.getCurrentSession()) {
+      this.enterHome();
+      return;
+    }
+    this.setData({ stage: 'server' });
+  },
+
   onShow() {
     this.refreshAccounts();
     this.refreshLogs();
@@ -81,6 +96,7 @@ Page({
 
   // 同步当前雨课堂服务器（默认长江雨课堂）
   syncServer() {
+    if (!this.data.rcPicked) return; // 第一次进必须自己选一次
     const key = settings.get('rcServer') || 'changjiang';
     const list = this.data.rcServers;
     let idx = list.findIndex((s) => s.key === key);
@@ -118,6 +134,7 @@ Page({
     if (!item) return;
     settings.set('rcServer', item.key);
     this.setData({
+      rcPicked: true,
       rcServerIndex: idx,
       rcServerLabel: item.label,
       serverSheetOpen: false,
@@ -129,7 +146,7 @@ Page({
     this._rcToken = '';
     this._rcBornAt = 0;
     this.appendLog('雨课堂服务器切换为 ' + item.label);
-    if (this.data.rcLoginMode === 'qr') this.startRCQRLogin();
+    if (this.data.stage === 'login' && this.data.rcLoginMode === 'qr') this.startRCQRLogin();
   },
 
   noop() {},
@@ -330,7 +347,7 @@ Page({
     this.setData({ password: '', autoTip: '' });
     wx.showToast({ title: '登录成功', icon: 'success' });
     this.closeLogin();
-    wx.navigateTo({ url: '/pages/courses/courses' });
+    this.enterHome();
   },
 
   // 从登录接口返回体里抠出用户资料（字段名各版本不一，做兼容）
@@ -458,12 +475,60 @@ Page({
     });
   },
 
+  enterHome() {
+    wx.reLaunch({ url: '/pages/courses/courses' });
+  },
+
+  // 第一步 → 第二步
+  nextToLogin() {
+    if (!this.ensureAgree()) return;
+    if (this.data.platform === 'yuketang') {
+      const item = this.data.rcServers[this.data.rcServerIndex];
+      if (!item) {
+        wx.showToast({ title: '请先选择服务器', icon: 'none' });
+        return;
+      }
+      settings.set('rcServer', item.key);
+      this.setData({ stage: 'login', rcLoginMode: 'qr', rcQrImage: '', rcQrTip: '' });
+      this.startRCQRLogin();
+      return;
+    }
+    this.setData({ stage: 'login', qrMode: false });
+  },
+
+  // 第二步 → 第一步（换服务器）
+  backToServer() {
+    this.stopQRPolling();
+    this.stopRCQRPolling();
+    this.setData({ stage: 'server', rcQrImage: '', rcQrTip: '', qrImage: '', qrTip: '' });
+  },
+
+  openAccounts() {
+    this.setData({ stage: 'accounts', mode: 'list' });
+    this.refreshAccounts();
+  },
+
+  toQRMode() {
+    this.setData({ rcLoginMode: 'qr', rcQrImage: '', rcQrTip: '' });
+    this.startRCQRLogin();
+  },
+
+  toPasswordMode() {
+    this.stopRCQRPolling();
+    this.setData({ rcLoginMode: 'password' });
+  },
+
+  toCodeMode() {
+    this.stopRCQRPolling();
+    this.setData({ rcLoginMode: 'code' });
+  },
+
   goCourses() {
     if (!store.getCurrentSession()) {
       wx.showToast({ title: '请先登录账号', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/courses/courses' });
+    this.enterHome();
   },
 
   goSettings() {
@@ -473,6 +538,7 @@ Page({
   openLogin() {
     const cred = store.getCredential('chaoxing');
     this.setData({
+      stage: 'login',
       mode: 'login',
       platform: cred ? 'chaoxing' : 'yuketang',
       username: cred ? cred.username : '',
@@ -489,7 +555,7 @@ Page({
   closeLogin() {
     this.stopQRPolling();
     this.stopRCQRPolling();
-    this.setData({ mode: 'list' });
+    this.setData({ mode: 'list', stage: 'accounts' });
     this.refreshAccounts();
   },
 
@@ -583,7 +649,7 @@ Page({
       this.setData({ submitting: false, password: '', autoTip: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });
       this.closeLogin();
-      wx.navigateTo({ url: '/pages/courses/courses' });
+      this.enterHome();
     } catch (e) {
       this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (e && e.message ? e.message : String(e)) : '' });
       this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));
@@ -662,7 +728,7 @@ Page({
       this.appendLog('② 学习通扫码登录成功：' + info.user.name);
       wx.showToast({ title: '扫码登录成功', icon: 'success' });
       this.closeLogin();
-      wx.navigateTo({ url: '/pages/courses/courses' });
+      this.enterHome();
     }, 3000);
   },
 
@@ -805,7 +871,7 @@ Page({
       this.setData({ submitting: false, password: '', autoTip: '' });
       wx.showToast({ title: '登录成功', icon: 'success' });
       this.closeLogin();
-      wx.navigateTo({ url: '/pages/courses/courses' });
+      this.enterHome();
     } catch (e) {
       this.setData({ submitting: false, autoTip: silent ? '自动登录失败：' + (e && e.message ? e.message : String(e)) : '' });
       this.appendLog('✗ 异常：' + (e && e.message ? e.message : String(e)));

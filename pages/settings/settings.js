@@ -34,6 +34,10 @@ Page({
     saved: false,
   },
 
+  goAccounts() {
+    wx.navigateTo({ url: '/pages/index/index?stage=accounts' });
+  },
+
   onLoad() {
     const all = settings.getAll();
     const serverIndex = Math.max(

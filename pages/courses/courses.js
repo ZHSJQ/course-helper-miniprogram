@@ -251,7 +251,7 @@ Page({
       wx.navigateBack();
       return;
     }
-    wx.reLaunch({ url: '/pages/index/index' });
+    wx.navigateTo({ url: '/pages/index/index?stage=accounts' });
   },
 
   goSettings() {

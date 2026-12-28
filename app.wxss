@@ -95,12 +95,34 @@ input.field {
 /* 按钮 */
 .btn {
     margin-top: 20rpx;
+    height: 88rpx;
+    padding: 0 32rpx;
+    border: 0;
+    border-radius: 16rpx;
     font-size: 28rpx;
+    font-weight: 500;
+    line-height: 88rpx;
+    text-align: center;
+}
+.btn::after {
+    border: 0;
+}
+.btn[disabled] {
+    opacity: 1;
+    background: #eceef3 !important;
+    color: #9aa1ab !important;
+}
+.btn-lg {
+    height: 96rpx;
+    border-radius: 999rpx;
+    font-size: 30rpx;
+    line-height: 96rpx;
 }
 
 .btn-primary {
-    background: #1769e0;
+    background: linear-gradient(135deg, #5b8cff, #3b6bff);
     color: #ffffff;
+    box-shadow: 0 10rpx 24rpx rgba(59, 107, 255, 0.26);
 }
 
 .btn-outline {
