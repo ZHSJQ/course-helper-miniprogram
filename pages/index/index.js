@@ -36,7 +36,9 @@ Page({
     ],
     rcServerIndex: 0,
     rcServerLabel: '长江雨课堂（changjiang）',
-    rcLoginMode: 'password', // password | code
+    rcLoginMode: 'password', // password | code | qr
+    rcQrImage: '',
+    rcQrTip: '',
     code: '',
     codeSending: false,
     codeCountdown: 0,
@@ -92,7 +94,76 @@ Page({
   },
 
   onRcMode(e) {
-    this.setData({ rcLoginMode: e.currentTarget.dataset.m, code: '' });
+    const mode = e.currentTarget.dataset.m;
+    this.stopRCQRPolling();
+    this.setData({ rcLoginMode: mode, code: '', rcQrImage: '', rcQrTip: '' });
+    if (mode === 'qr') this.startRCQRLogin();
+  },
+
+  // 雨课堂扫码登录：pre-info 拿码 → 长轮询 /api/v3/user/login
+  async startRCQRLogin() {
+    this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
+    const qr = await yuketang.getLoginQRCode();
+    if (!qr || !qr.token) {
+      this.setData({ rcQrTip: '获取二维码失败，改用密码或验证码登录' });
+      return;
+    }
+    this.setData({
+      rcQrImage: qr.image,
+      rcQrTip: '用雨课堂 App 扫码确认登录（没有这个入口就切回密码）',
+    });
+    this._rcQrToken = qr.token;
+    this._rcQrActive = true;
+    this.pollRCQR();
+  },
+
+  async pollRCQR() {
+    while (this._rcQrActive && this._rcQrToken) {
+      const res = await yuketang.loginQRCode(this._rcQrToken);
+      if (!this._rcQrActive) return;
+      if (res && res.ok) {
+        this.stopRCQRPolling();
+        this.setData({ rcQrTip: '扫码成功，正在获取账号信息…' });
+        this.finishYuketangLogin('');
+        return;
+      }
+      // 超时 / 失效：换一张码继续
+      if (!this._rcQrActive) return;
+      const qr = await yuketang.getLoginQRCode();
+      if (!qr || !qr.token) {
+        this.setData({ rcQrTip: '二维码刷新失败，请重试' });
+        this._rcQrActive = false;
+        return;
+      }
+      this._rcQrToken = qr.token;
+      this.setData({ rcQrImage: qr.image, rcQrTip: '二维码已刷新，请重新扫码' });
+    }
+  },
+
+  stopRCQRPolling() {
+    this._rcQrActive = false;
+    this._rcQrToken = '';
+  },
+
+  // 扫码 / 密码 / 验证码 登录成功后的统一收尾
+  async finishYuketangLogin(passwordForRemember) {
+    const user = await yuketang.getUserInfo('');
+    if (!user) {
+      this.setData({ rcQrTip: '登录已确认，但用户信息未取到；可切回密码登录再试' });
+      this.appendLog('✗ 扫码登录后取用户信息失败');
+      return;
+    }
+    store.promoteCookies(user.uid);
+    store.addAccount(user);
+    store.setCurrentSession(user.uid);
+    if (this.data.remember && passwordForRemember) {
+      store.saveCredential('yuketang', this.data.username.trim(), passwordForRemember);
+    }
+    this.appendLog('② 雨课堂扫码登录成功：' + user.name);
+    this.setData({ password: '', autoTip: '' });
+    wx.showToast({ title: '登录成功', icon: 'success' });
+    this.closeLogin();
+    wx.navigateTo({ url: '/pages/courses/courses' });
   },
 
   onCodeInput(e) {
@@ -232,6 +303,7 @@ Page({
 
   closeLogin() {
     this.stopQRPolling();
+    this.stopRCQRPolling();
     this.setData({ mode: 'list' });
     this.refreshAccounts();
   },
@@ -315,6 +387,7 @@ Page({
         return;
       }
 
+      store.promoteCookies(info.user.uid);
       store.addAccount(info.user);
       store.setCurrentSession(info.user.uid);
       if (this.data.remember) store.saveCredential('chaoxing', username, password);
@@ -429,6 +502,7 @@ Page({
         }
         return;
       }
+      store.promoteCookies(user.uid);
       store.addAccount(user);
       store.setCurrentSession(user.uid);
       if (this.data.remember && type === 2) store.saveCredential('yuketang', account, password);

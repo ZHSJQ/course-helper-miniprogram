@@ -165,6 +165,26 @@ function clearRCToken(uid) {
 }
 
 
+// 登录阶段用的是临时桶（userId === ''），登录成功拿到 uid 后要把 Cookie 迁过去，
+// 否则后续按 uid 发请求时读不到登录态。
+function promoteCookies(uid) {
+  if (!uid) return;
+  const temp = getCookies('');
+  if (!temp || temp.length === 0) return;
+  const existing = getCookies(uid);
+  setCookies(uid, mergeCookieLists(existing, temp));
+  setCookies('', []);
+}
+
+function mergeCookieLists(base, extra) {
+  const map = {};
+  (base || []).concat(extra || []).forEach((c) => {
+    if (!c || !c.name) return;
+    map[c.name] = c;
+  });
+  return Object.keys(map).map((k) => map[k]);
+}
+
 // ---------------------------------------------------------- 自动登录凭证
 // 只做可逆混淆，避免密码以明文躺在 storage 里被直接看到。
 const CRED_KEY = 'login_cred_v1';
@@ -244,4 +264,5 @@ module.exports = {
   saveCredential: saveCredential,
   getCredential: getCredential,
   clearCredential: clearCredential,
+  promoteCookies: promoteCookies,
 };

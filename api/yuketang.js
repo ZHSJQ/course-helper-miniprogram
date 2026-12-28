@@ -93,6 +93,38 @@ async function sendCode(phone, ticket, rand) {
   return res.data;
 }
 
+// 扫码登录：拿二维码（pre-info 返回 qrContent / qrImage / token）
+async function getLoginQRCode() {
+  const res = await http.request({
+    url: baseUrl() + '/api/v3/user/login/pre-info',
+    headers: headers(''),
+    userId: '',
+  });
+  if (!res.ok || !res.data || res.data.code !== 0) return null;
+  const d = res.data.data || {};
+  let image = d.qrImage || '';
+  if (image && image.indexOf('data:') !== 0 && image.indexOf('http') !== 0) {
+    image = 'data:image/png;base64,' + image;
+  }
+  return { token: d.token || '', image: image, content: d.qrContent || '' };
+}
+
+// 扫码登录：长轮询，服务端 30 秒后才回，超时返回 false
+async function loginQRCode(token) {
+  const res = await http.request({
+    url: baseUrl() + '/api/v3/user/login',
+    method: 'POST',
+    body: { token: token },
+    bodyType: 'json',
+    headers: headers(''),
+    timeout: 32000,
+    userId: '',
+  });
+  if (!res.ok || !res.data) return { ok: false };
+  if (res.data.code === 0) return { ok: true, data: res.data.data };
+  return { ok: false, code: res.data.code, message: res.data.msg || '' };
+}
+
 // 用户信息
 async function getUserInfo(userId) {
   const res = await http.request({
@@ -371,6 +403,8 @@ function wsUrl() {
 
 module.exports = {
   baseUrl: baseUrl,
+  getLoginQRCode: getLoginQRCode,
+  loginQRCode: loginQRCode,
   wsUrl: wsUrl,
   token: token,
   login: login,

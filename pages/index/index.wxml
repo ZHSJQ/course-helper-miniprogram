@@ -86,9 +86,17 @@
         <text class="switch-label">登录方式</text>
         <view class="seg">
           <text class="seg-item {{rcLoginMode === 'password' ? 'seg-on' : ''}}" data-m="password" bindtap="onRcMode">密码</text>
-          <text class="seg-item {{rcLoginMode === 'code' ? 'seg-on' : ''}}" data-m="code" bindtap="onRcMode">短信验证码</text>
+          <text class="seg-item {{rcLoginMode === 'code' ? 'seg-on' : ''}}" data-m="code" bindtap="onRcMode">验证码</text>
+          <text class="seg-item {{rcLoginMode === 'qr' ? 'seg-on' : ''}}" data-m="qr" bindtap="onRcMode">扫码</text>
         </view>
       </view>
+
+      <!-- 雨课堂扫码 -->
+      <block wx:if="{{platform === 'yuketang' && rcLoginMode === 'qr'}}">
+        <view class="hint">{{rcQrTip}}</view>
+        <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress />
+        <view class="hint">二维码每 30 秒自动换一张。长按可保存，用雨课堂 App 扫码；若雨课堂里没有扫码入口，切回「密码」或「验证码」。</view>
+      </block>
 
       <!-- 学习通扫码 -->
       <block wx:if="{{platform === 'chaoxing' && qrMode}}">
@@ -99,7 +107,7 @@
       </block>
 
       <!-- 账号密码 -->
-      <block wx:if="{{!qrMode}}">
+      <block wx:if="{{!qrMode && !(platform === 'yuketang' && rcLoginMode === 'qr')}}">
         <view wx:if="{{autoTip}}" class="hint">{{autoTip}}</view>
         <view class="field-label">{{platform === 'chaoxing' ? '手机号 / 学号' : '手机号 / 邮箱'}}</view>
         <input
