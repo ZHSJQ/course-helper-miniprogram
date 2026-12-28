@@ -1,92 +1,215 @@
+.page {
+  padding: 0 32rpx 60rpx;
+}
 
-
-/* ---------------- 问候卡 ---------------- */
-.hi {
+/* ================= 顶部 hero ================= */
+.hero {
   position: relative;
   overflow: hidden;
-  margin-bottom: 24rpx;
-  padding: 32rpx;
-  border-radius: 28rpx;
-  background: linear-gradient(135deg, #2f6bff 0%, #5b5cff 52%, #8b5cf6 100%);
-  box-shadow: 0 12rpx 32rpx rgba(60, 84, 214, 0.24);
+  margin: 0 -32rpx 32rpx;
+  padding: 120rpx 40rpx 36rpx;
+  border-radius: 0 0 40rpx 40rpx;
+  background: linear-gradient(150deg, #2b3a6b 0%, #3b4b8f 42%, #6f5cc4 100%);
 }
 
-/* 两个柔和的光斑，让纯渐变不那么平 */
-.hi-orb {
+.hero-orb {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.14);
 }
-.hi-orb-a {
-  width: 240rpx;
-  height: 240rpx;
-  top: -110rpx;
-  right: -70rpx;
+.hero-orb-a {
+  width: 320rpx;
+  height: 320rpx;
+  top: -140rpx;
+  right: -90rpx;
 }
-.hi-orb-b {
-  width: 160rpx;
-  height: 160rpx;
-  bottom: -90rpx;
-  left: -40rpx;
-  background: rgba(255, 255, 255, 0.1);
+.hero-orb-b {
+  width: 220rpx;
+  height: 220rpx;
+  top: 40rpx;
+  left: -110rpx;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-.hi-body {
+.hero-head {
   position: relative;
-}
-
-.hi-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
 }
 
-.hi-greet {
+.avatar {
+  width: 88rpx;
+  height: 88rpx;
+  margin-right: 24rpx;
+  border-radius: 28rpx;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b4b8f;
+  font-size: 40rpx;
+  font-weight: 700;
+  text-align: center;
+  line-height: 88rpx;
+}
+
+.hero-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-greet {
   color: #ffffff;
   font-size: 40rpx;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 1rpx;
 }
+.hero-moon {
+  font-size: 32rpx;
+  opacity: 0.9;
+}
 
-.hi-tag {
-  flex-shrink: 0;
-  margin-left: 16rpx;
-  padding: 6rpx 16rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.hero-date {
+  margin-top: 10rpx;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 24rpx;
+}
+
+.hero-chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 24rpx;
+}
+
+.quote {
+  position: relative;
+  margin-top: 28rpx;
+  padding: 26rpx 28rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.13);
+}
+.quote-mark {
+  position: absolute;
+  left: 20rpx;
+  top: 6rpx;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 52rpx;
+  line-height: 1;
+}
+.quote-text {
+  display: block;
+  padding-left: 34rpx;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 27rpx;
+  line-height: 1.7;
+}
+
+/* ================= 列表头 ================= */
+.list-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+.list-title {
+  color: #14161a;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.list-sub {
+  margin-top: 6rpx;
+  color: #9298a1;
   font-size: 22rpx;
 }
-
-.hi-date {
-  margin-top: 14rpx;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 26rpx;
+.refresh {
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #3b6bff;
+  font-size: 24rpx;
+  box-shadow: 0 6rpx 18rpx rgba(20, 22, 26, 0.06);
+}
+.refresh-hover {
+  opacity: 0.7;
 }
 
-.hi-tail {
-  color: rgba(255, 255, 255, 0.72);
+/* ================= 课程卡 ================= */
+.course-list {
+  margin-top: 8rpx;
 }
 
-.hi-bless {
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 26rpx;
-  line-height: 1.6;
+.course-card {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+  padding: 26rpx;
+  border-radius: 28rpx;
+  background: #ffffff;
+  box-shadow: 0 10rpx 30rpx rgba(20, 22, 26, 0.06);
+}
+.course-card-hover {
+  background: #f7f9ff;
 }
 
-/* 点按反馈 */
-.item-hover {
-  background: #f2f6ff;
-  border-radius: 16rpx;
-}
-.tag-hover {
-  opacity: 0.72;
+.course-avatar {
+  width: 84rpx;
+  height: 84rpx;
+  margin-right: 22rpx;
+  border-radius: 24rpx;
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 700;
+  text-align: center;
+  line-height: 84rpx;
+  box-shadow: 0 8rpx 20rpx rgba(20, 22, 26, 0.12);
 }
 
-/* 空状态 */
+.course-main {
+  flex: 1;
+  min-width: 0;
+}
+.course-name {
+  color: #14161a;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-meta {
+  margin-top: 8rpx;
+  color: #9298a1;
+  font-size: 23rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-tail {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+.mini-tag {
+  padding: 6rpx 16rpx;
+  border-radius: 10rpx;
+  background: #eef2ff;
+  color: #3b6bff;
+  font-size: 21rpx;
+}
+.mini-tag-live {
+  background: #e8f8ef;
+  color: #12a150;
+}
+.chev {
+  margin-left: 10rpx;
+  color: #c3c8d1;
+  font-size: 34rpx;
+  line-height: 1;
+}
+
+/* ================= 空态 / 骨架 / 底部 ================= */
 .empty-card {
   padding: 64rpx 32rpx;
   text-align: center;
@@ -97,13 +220,44 @@
 }
 .empty-title {
   margin-top: 20rpx;
-  color: #1f2329;
+  color: #14161a;
   font-size: 30rpx;
   font-weight: 600;
 }
 .empty-sub {
   margin-top: 12rpx;
-  color: #8f959e;
+  color: #9298a1;
   font-size: 24rpx;
   line-height: 1.6;
+}
+
+.skeleton {
+  height: 108rpx;
+  margin-bottom: 20rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(90deg, #f2f4f8 25%, #e9edf5 37%, #f2f4f8 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+.foot {
+  margin-top: 16rpx;
+  padding: 26rpx;
+  border-radius: 24rpx;
+  background: #ffffff;
+  color: #5a616b;
+  font-size: 28rpx;
+  text-align: center;
+  box-shadow: 0 10rpx 30rpx rgba(20, 22, 26, 0.05);
+}
+.foot-hover {
+  background: #f7f9ff;
 }

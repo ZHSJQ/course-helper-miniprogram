@@ -1,68 +1,72 @@
 <view class="page">
-  <!-- 问候卡 -->
-  <view class="hi" wx:if="{{hi}}">
-    <view class="hi-orb hi-orb-a"></view>
-    <view class="hi-orb hi-orb-b"></view>
-    <view class="hi-body">
-      <view class="hi-row">
-        <text class="hi-greet">{{hi.greeting}}{{user.name ? '，' + user.name : ''}}</text>
-        <text class="hi-tag" wx:if="{{hi.tag}}">{{hi.tag}}</text>
+  <!-- 顶部 hero -->
+  <view class="hero">
+    <view class="hero-orb hero-orb-a"></view>
+    <view class="hero-orb hero-orb-b"></view>
+
+    <view class="hero-head">
+      <view class="avatar">{{initial}}</view>
+      <view class="hero-head-main">
+        <view class="hero-greet">{{hi.greeting || '你好'}}{{user.name ? '，' + user.name : ''}}<text class="hero-moon" wx:if="{{hi.night}}"> ☾</text></view>
+        <view class="hero-date">{{hi.dateText}} · {{hi.weekText}}{{hi.tail ? ' · ' + hi.tail : ''}}</view>
       </view>
-      <view class="hi-date">
-        {{hi.dateText}} · {{hi.weekText}}
-        <text class="hi-tail" wx:if="{{hi.tail}}"> · {{hi.tail}}</text>
-      </view>
-      <view class="hi-bless">{{hi.bless}}</view>
+    </view>
+
+    <view class="hero-chips">
+      <view class="chip chip-dot">已连接{{platformLabel}}</view>
+      <view class="chip" wx:if="{{hi.tag}}">{{hi.tag}}</view>
+      <view class="chip" wx:if="{{courses.length > 0}}">{{courses.length}} 门课程</view>
+    </view>
+
+    <view class="quote">
+      <text class="quote-mark">“</text>
+      <text class="quote-text">{{hi.bless}}</text>
     </view>
   </view>
 
-  <view class="card">
-    <view class="section-title-row">
-      <text class="section-title">{{platformLabel}}课程（{{courses.length}}）</text>
-      <text class="tag tag-grey" bindtap="loadCourses">刷新</text>
+  <!-- 课程列表 -->
+  <view class="list-head">
+    <view>
+      <view class="list-title">{{platformLabel}}课程</view>
+      <view class="list-sub" wx:if="{{user}}">{{user.school}}{{lastRefresh ? ' · ' + lastRefresh + ' 更新' : ''}}</view>
     </view>
-    <view class="hint" wx:if="{{user}}">{{user.name}} · {{user.school}}{{lastRefresh ? ' · 更新于 ' + lastRefresh : ''}}</view>
-    <view class="hint" wx:if="{{platform === 'yuketang'}}">雨课堂只显示正在上课的课堂，下拉可刷新。</view>
-    <view class="hint" wx:if="{{error}}">{{error}}</view>
+    <view class="refresh" bindtap="loadCourses" hover-class="refresh-hover">刷新</view>
   </view>
 
-  <view class="card" wx:if="{{courses.length > 0}}">
+  <view class="hint" wx:if="{{error}}">{{error}}</view>
+  <view class="hint" wx:if="{{platform === 'yuketang' && !error}}">雨课堂只列正在上课的课堂，下拉可刷新</view>
+
+  <view class="course-list" wx:if="{{courses.length > 0}}">
     <view
-      class="item"
+      class="course-card"
       wx:for="{{courses}}"
       wx:key="courseId"
       data-index="{{index}}"
       bindtap="onTapCourse"
-      hover-class="item-hover"
+      hover-class="course-card-hover"
       hover-stay-time="80"
     >
-      <view class="item-main">
-        <view class="item-title">{{item.name}}</view>
-        <view class="item-sub">{{item.teacher}}{{item.note ? ' · ' + item.note : ''}}</view>
-        <view class="item-sub" wx:if="{{item.lessonId}}">lessonId {{item.lessonId}}</view>
+      <view class="course-avatar" style="background:{{item.tint}}">{{item.initial}}</view>
+      <view class="course-main">
+        <view class="course-name">{{item.name}}</view>
+        <view class="course-meta">{{item.teacher || '未标注教师'}}{{item.note ? ' · ' + item.note : ''}}</view>
       </view>
-      <view class="item-right">
-        <text class="tag">{{platform === 'yuketang' ? '上课中' : '活动'}}</text>
-        <text
-          wx:if="{{platform === 'chaoxing'}}"
-          class="tag tag-grey"
-          data-index="{{index}}"
-          catchtap="onCourseSettings"
-          hover-class="tag-hover"
-        >设置</text>
+      <view class="course-tail">
+        <text class="mini-tag {{platform === 'yuketang' ? 'mini-tag-live' : ''}}">{{platform === 'yuketang' ? '上课中' : '活动'}}</text>
+        <text class="chev">›</text>
       </view>
     </view>
   </view>
 
-  <view class="card empty-card" wx:if="{{!loading && courses.length === 0}}">
+  <view class="card-soft empty-card" wx:if="{{!loading && courses.length === 0}}">
     <view class="empty-emoji">📚</view>
     <view class="empty-title">{{error ? '暂时取不到数据' : '还没有课程'}}</view>
-    <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后下拉刷新' : '下拉可刷新，或确认账号是否选对了学期')}}</view>
+    <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后下拉刷新' : '下拉可以刷新，也确认下账号选的学期对不对')}}</view>
   </view>
 
-  <view class="card" wx:if="{{loading}}">
-    <view class="empty">加载中…</view>
+  <view class="card-soft" wx:if="{{loading}}">
+    <view class="skeleton" wx:for="{{[1,2,3]}}" wx:key="*this"></view>
   </view>
 
-  <button class="btn btn-outline" bindtap="goSettings">设置</button>
+  <view class="foot" bindtap="goSettings" hover-class="foot-hover">账号与设置</view>
 </view>

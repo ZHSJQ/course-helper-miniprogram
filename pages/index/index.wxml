@@ -79,11 +79,10 @@
       </view>
 
       <!-- 雨课堂服务器 -->
-      <view wx:if="{{platform === 'yuketang'}}" class="switch-row">
-        <text class="switch-label">服务器</text>
-        <picker range="{{rcServers}}" range-key="label" value="{{rcServerIndex}}" bindchange="onServerChange">
-          <view class="picker-value">{{rcServerLabel}} ▾</view>
-        </picker>
+      <view wx:if="{{platform === 'yuketang'}}" class="server-pill" bindtap="openServerSheet" hover-class="server-pill-hover">
+        <text class="server-pill-icon">◎</text>
+        <text class="server-pill-name">{{rcServerLabel}}</text>
+        <text class="server-pill-change">更换 ›</text>
       </view>
 
       <!-- 雨课堂登录方式 -->
@@ -98,11 +97,16 @@
 
       <!-- 雨课堂扫码 -->
       <block wx:if="{{platform === 'yuketang' && rcLoginMode === 'qr'}}">
-        <view class="hint">{{rcQrTip}}</view>
-        <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onRCQRImageError" />
-        <button wx:if="{{rcQrImage}}" class="btn btn-primary" bindtap="saveRCQRToAlbum">保存二维码到相册</button>
-        <button class="btn btn-outline" bindtap="startRCQRLogin">换一张</button>
-        <view class="hint">这张是公众号码：存到相册后，微信「扫一扫 → 右上角相册」选中它，公众号里回一句「已成功登录雨课堂客户端」就成功了（原版客户端就是这条路）。</view>
+        <view class="qr-box">
+          <image wx:if="{{rcQrImage}}" class="qr-image" src="{{rcQrImage}}" mode="aspectFit" show-menu-by-longpress binderror="onRCQRImageError" />
+          <view class="qr-skeleton" wx:else></view>
+        </view>
+        <view class="qr-tip">{{rcQrTip || '正在准备二维码…'}}</view>
+        <button wx:if="{{rcQrImage}}" class="btn btn-primary btn-lg" bindtap="saveRCQRToAlbum">保存二维码到相册</button>
+        <view class="qr-actions">
+          <text class="qr-link" bindtap="startRCQRLogin">刷新二维码</text>
+        </view>
+        <view class="hint">长按保存后，用微信「扫一扫 → 右上角相册」选中这张码，在公众号里确认即可完成登录。</view>
       </block>
 
       <!-- 学习通扫码 -->
@@ -211,4 +215,29 @@
       <text class="log-line {{item.level}}" wx:for="{{logs}}" wx:key="id">{{item.time}} {{item.text}}</text>
     </view>
   </view>
+
+  <!-- 选择雨课堂服务器 -->
+  <view class="sheet-mask" wx:if="{{serverSheetOpen}}" bindtap="closeServerSheet" catchtouchmove="noop"></view>
+  <view class="sheet" wx:if="{{serverSheetOpen}}">
+    <view class="sheet-bar"></view>
+    <view class="sheet-title">选择雨课堂服务器</view>
+    <view class="sheet-sub">请对照平时上课用的公众号名称选，选错会同步不到课程与签到</view>
+    <view
+      class="sheet-item"
+      wx:for="{{rcServers}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="onPickServer"
+    >
+      <view class="sheet-item-main">
+        <view class="sheet-item-title">
+          {{item.label}}<text class="sheet-item-tag" wx:if="{{item.tag}}">{{item.tag}}</text>
+        </view>
+        <view class="sheet-item-desc">{{item.desc}}</view>
+        <view class="sheet-item-domain">{{item.domain}}</view>
+      </view>
+      <view class="radio {{rcServerIndex === index ? 'radio-on' : ''}}"></view>
+    </view>
+  </view>
+
 </view>

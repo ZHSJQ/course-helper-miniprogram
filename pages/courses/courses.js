@@ -7,9 +7,36 @@ const cxCourse = require('../../api/chaoxing-course');
 const yuketang = require('../../api/yuketang');
 const day = require('../../utils/day');
 
+// 课程卡首字母色块：同一门课颜色固定，列表一眼能分辨
+const TINTS = [
+  'linear-gradient(135deg,#6d9bff,#3b6bff)',
+  'linear-gradient(135deg,#7ad3a3,#22a06b)',
+  'linear-gradient(135deg,#ffb37a,#f2762e)',
+  'linear-gradient(135deg,#b18cff,#7c5cff)',
+  'linear-gradient(135deg,#ff9bb3,#e8437a)',
+  'linear-gradient(135deg,#6fd0e0,#1490a6)',
+];
+
+function tintOf(text) {
+  const name = String(text || '课');
+  let sum = 0;
+  for (let i = 0; i < name.length; i += 1) sum += name.charCodeAt(i);
+  return TINTS[sum % TINTS.length];
+}
+
+function decorate(list) {
+  return (list || []).map((c) =>
+    Object.assign({}, c, {
+      initial: String(c.name || '课').trim().slice(0, 1),
+      tint: tintOf(c.name),
+    })
+  );
+}
+
 Page({
   data: {
     hi: null,
+    initial: '课',
     platform: 'chaoxing',
     platformLabel: '学习通',
     user: null,
@@ -34,6 +61,12 @@ Page({
     this.setData({ hi: day.getDayInfo() });
   },
 
+  syncAvatar(user) {
+    const name = String((user && user.name) || '').trim();
+    const initial = name ? name.slice(-1) : '课';
+    if (this.data.initial !== initial) this.setData({ initial: initial });
+  },
+
   onPullDownRefresh() {
     this.loadCourses().then(() => wx.stopPullDownRefresh());
   },
@@ -52,12 +85,13 @@ Page({
       platform: user.platform,
       platformLabel: user.platform === 'yuketang' ? '雨课堂' : '学习通',
     });
+    this.syncAvatar(user);
 
     try {
       if (user.platform === 'yuketang') {
         const courses = await yuketang.getOnLessonCourses(user.uid);
         this.setData({
-          courses: courses || [],
+          courses: decorate(courses),
           loading: false,
           error: courses ? '' : '获取雨课堂课程失败，请确认登录状态',
           lastRefresh: this.nowText(),
@@ -65,7 +99,7 @@ Page({
       } else {
         const courses = await cxCourse.getCourses(user.uid);
         this.setData({
-          courses: courses || [],
+          courses: decorate(courses),
           loading: false,
           error: courses ? '' : '获取课程失败，登录可能已失效',
           lastRefresh: this.nowText(),

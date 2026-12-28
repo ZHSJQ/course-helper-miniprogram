@@ -31,13 +31,35 @@ Page({
     remember: true,
     autoTip: '',
     rcServers: [
-      { key: 'changjiang', label: '长江雨课堂（changjiang）' },
-      { key: 'yuketang', label: '雨课堂（www.yuketang.cn）' },
-      { key: 'pro', label: '专业版（pro）' },
-      { key: 'huanghe', label: '黄河雨课堂（huanghe）' },
+      {
+        key: 'changjiang',
+        label: '长江雨课堂',
+        domain: 'changjiang.yuketang.cn',
+        desc: '关注「长江雨课堂」公众号的院校选这个',
+        tag: '常用',
+      },
+      {
+        key: 'yuketang',
+        label: '通用雨课堂',
+        domain: 'www.yuketang.cn',
+        desc: '关注「雨课堂」公众号的院校选这个',
+      },
+      {
+        key: 'pro',
+        label: '荷塘雨课堂',
+        domain: 'pro.yuketang.cn',
+        desc: '关注「荷塘雨课堂」公众号的院校选这个',
+      },
+      {
+        key: 'huanghe',
+        label: '黄河雨课堂',
+        domain: 'huanghe.yuketang.cn',
+        desc: '关注「黄河雨课堂」公众号的院校选这个',
+      },
     ],
+    serverSheetOpen: false,
     rcServerIndex: 0,
-    rcServerLabel: '长江雨课堂（changjiang）',
+    rcServerLabel: '长江雨课堂',
     rcLoginMode: 'password', // password | code | qr
     rcQrImage: '',
     rcQrTip: '',
@@ -65,14 +87,36 @@ Page({
     this.setData({ rcServerIndex: idx, rcServerLabel: list[idx].label });
   },
 
-  onServerChange(e) {
-    const idx = Number(e.detail.value);
+  openServerSheet() {
+    this.setData({ serverSheetOpen: true });
+  },
+
+  closeServerSheet() {
+    this.setData({ serverSheetOpen: false });
+  },
+
+  onPickServer(e) {
+    const key = e.currentTarget.dataset.key;
+    const idx = this.data.rcServers.findIndex((s) => s.key === key);
     const item = this.data.rcServers[idx];
     if (!item) return;
     settings.set('rcServer', item.key);
-    this.setData({ rcServerIndex: idx, rcServerLabel: item.label });
+    this.setData({
+      rcServerIndex: idx,
+      rcServerLabel: item.label,
+      serverSheetOpen: false,
+      rcQrImage: '',
+      rcQrTip: '',
+    });
+    // 换了服务器，手里的码就作废了
+    this.stopRCQRPolling();
+    this._rcToken = '';
+    this._rcBornAt = 0;
     this.appendLog('雨课堂服务器切换为 ' + item.label);
+    if (this.data.rcLoginMode === 'qr') this.startRCQRLogin();
   },
+
+  noop() {},
 
   // 有上次保存的账号就直接静默登录，省掉每次输入密码
   tryAutoLogin() {

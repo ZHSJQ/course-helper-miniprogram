@@ -103,3 +103,117 @@
   color: #9aa3b2;
   background: #f2f4f8;
 }
+
+/* ================= 登录卡：服务器胶囊 / 极简扫码 ================= */
+.seg {
+  border: 0;
+  padding: 6rpx;
+  background: #f1f2f5;
+  border-radius: 999rpx;
+  overflow: visible;
+}
+.seg-item {
+  flex: 1;
+  padding: 14rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #868d99;
+  border-radius: 999rpx;
+}
+.seg-on {
+  background: #ffffff;
+  color: #14161a;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(20, 22, 26, 0.08);
+}
+
+.server-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  margin: 0 auto;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f4f5f8;
+  max-width: 100%;
+}
+.server-pill-hover {
+  background: #eceef3;
+}
+.server-pill-icon {
+  margin-right: 10rpx;
+  color: #3b6bff;
+  font-size: 24rpx;
+}
+.server-pill-name {
+  color: #14161a;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+.server-pill-change {
+  margin-left: 10rpx;
+  color: #3b6bff;
+  font-size: 24rpx;
+}
+
+.qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 28rpx auto 20rpx;
+  padding: 24rpx;
+  width: 420rpx;
+  height: 420rpx;
+  border-radius: 24rpx;
+  background: #ffffff;
+  box-shadow: 0 10rpx 30rpx rgba(20, 22, 26, 0.08);
+}
+.qr-image {
+  width: 372rpx;
+  height: 372rpx;
+  margin: 0;
+  border: 0;
+  border-radius: 12rpx;
+}
+.qr-skeleton {
+  width: 372rpx;
+  height: 372rpx;
+  border-radius: 12rpx;
+  background: linear-gradient(90deg, #f2f4f8 25%, #e9edf5 37%, #f2f4f8 63%);
+  background-size: 400% 100%;
+  animation: qr-shimmer 1.4s ease infinite;
+}
+@keyframes qr-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+.qr-tip {
+  margin-bottom: 8rpx;
+  color: #868d99;
+  font-size: 24rpx;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.btn-lg {
+  height: 92rpx;
+  line-height: 92rpx;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+}
+
+.qr-actions {
+  margin-top: 8rpx;
+  text-align: center;
+}
+.qr-link {
+  color: #3b6bff;
+  font-size: 26rpx;
+  padding: 12rpx 20rpx;
+}

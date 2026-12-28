@@ -130,8 +130,10 @@ function getDayInfo(now) {
     tail = '考试季，记得吃饭';
   }
 
+  const hour = d.getHours();
   return {
-    greeting: greetingOf(d.getHours()),
+    greeting: greetingOf(hour),
+    night: hour >= 18 || hour < 5,
     dateText: d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日',
     weekText: WEEKS[d.getDay()],
     tag: tag,
