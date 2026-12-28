@@ -6,7 +6,7 @@
       <view class="card-sub">学习通 + 雨课堂：签到、选人、讨论、评分、投票、问卷、随堂练习、PPT 课堂</view>
       <view class="row">
         <text class="label">当前账号</text>
-        <text class="value">{{currentUser ? currentUser.name + '（' + currentUser.school + '）' : '未登录'}}</text>
+        <text class="value">{{currentUser ? currentUser.name + (currentUser.school ? '（' + currentUser.school + '）' : '') : '未登录'}}</text>
       </view>
     </view>
 
@@ -29,7 +29,12 @@
             <text class="tag tag-grey">{{item.platformLabel}}</text>
             <text wx:if="{{item.uid === currentUid}}" class="tag tag-green">当前</text>
           </view>
-          <view class="item-sub">{{item.school}} · {{item.phone}}</view>
+          <view class="item-sub">
+            <text wx:if="{{item.school}}">{{item.school}}</text>
+            <text wx:if="{{item.school && item.phone}}"> · </text>
+            <text wx:if="{{item.phone}}">{{item.phone}}</text>
+            <text wx:if="{{!item.school && !item.phone}}">{{item.platformLabel}}账号</text>
+          </view>
         </view>
         <view class="item-right">
           <text class="tag tag-red" catchtap="onRemoveAccount" data-uid="{{item.uid}}">删除</text>

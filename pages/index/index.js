@@ -118,16 +118,21 @@ Page({
   },
 
   async pollRCQR() {
+    let expired = 0;
     while (this._rcQrActive && this._rcQrToken) {
       const res = await yuketang.loginQRCode(this._rcQrToken);
       if (!this._rcQrActive) return;
+      this.appendLog('扫码轮询：code=' + (res && res.code !== undefined ? res.code : (res && res.ok ? 0 : '-')) + ' ' + ((res && res.message) || ''));
       if (res && res.ok) {
         this.stopRCQRPolling();
         this.setData({ rcQrTip: '扫码成功，正在获取账号信息…' });
         this.finishYuketangLogin('');
         return;
       }
-      // 超时 / 失效：换一张码继续
+      // 超时 / 失效：同一张码先再等一轮（扫完要点确认，30 秒常常不够）
+      expired += 1;
+      if (expired < 3 && this._rcQrActive) continue;
+      expired = 0;
       if (!this._rcQrActive) return;
       const qr = await yuketang.getLoginQRCode();
       if (!qr || !qr.token) {

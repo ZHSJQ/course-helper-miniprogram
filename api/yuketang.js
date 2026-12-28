@@ -132,15 +132,19 @@ async function getUserInfo(userId) {
     headers: headers(userId),
     userId: userId,
   });
-  if (!res.ok || !res.data || !res.data.data || !res.data.data.user_profile) return null;
+  if (!res.ok || !res.data || !res.data.data || !res.data.data.user_profile) {
+    const body = res.data ? JSON.stringify(res.data).slice(0, 160) : (res.error || '无响应体');
+    log.warn('雨课堂取用户信息失败：status=' + (res.statusCode || '-') + ' body=' + body);
+    return null;
+  }
 
   const p = res.data.data.user_profile;
   return {
     uid: String(p.user_id),
     name: p.name || '未知用户',
     avatar: p.avatar || p.avatar_96 || '',
-    phone: p.phone_number || '未知手机号',
-    school: p.school || '未知学校',
+    phone: p.phone_number || '',
+    school: p.school || '',
     platform: 'yuketang',
     deviceInfo: null,
     status: true,
