@@ -56,8 +56,12 @@ if [ -d "$TARGET/.git" ] \
 fi
 
 if [ "$READY" -eq 1 ]; then
-  echo "→ 已接入仓库，执行 git pull"
-  git -C "$TARGET" pull --ff-only origin main
+  echo "→ 已接入仓库，同步到远端最新"
+  STAMP=$(date +%Y%m%d-%H%M%S)
+  [ -f "$TARGET/project.config.json" ] && cp "$TARGET/project.config.json" "$TARGET/project.config.json.bak-$STAMP"
+  git -C "$TARGET" fetch origin main
+  # 单人项目：仓库是唯一真相，本地改动（多为工具自动改写 project.config.json）直接丢弃
+  git -C "$TARGET" reset --hard origin/main
   RESULT=$?
 else
   echo "→ 首次接入：初始化仓库并同步到最新"
