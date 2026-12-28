@@ -208,6 +208,8 @@ Page({
     this.stopQuoteTimer();
     this._quoteTimer = setInterval(() => {
       this.setData({ quote: day.nextQuote(this.data.quote) });
+      // 语录一分钟一换，背景跟着一起换，两者同步
+      this.swapHero();
     }, 60000);
   },
 
@@ -221,6 +223,7 @@ Page({
   // 点「换一句」：立刻换，并且把一分钟的计时重新起算
   changeBless() {
     this.setData({ quote: day.nextQuote(this.data.quote) });
+    this.swapHero();
     this.startQuoteTimer();
   },
 
