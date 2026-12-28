@@ -111,73 +111,6 @@ Page({
     }
   },
 
-  // 雨课堂扫码登录：微信开放平台扫码（和浏览器里能登进去的是同一条链路）
-  async startWechatQRLogin() {
-    this.stopRCQRPolling();
-    // 每次扫码生成一个「批次号」，旧轮询循环看到批次变了就自己退出
-    const run = (this._rcRun || 0) + 1;
-    this._rcRun = run;
-    this._rcFinishing = false;
-    this.setData({ rcQrTip: '正在获取二维码…', rcQrImage: '' });
-    this.appendLog('— 雨课堂扫码：微信授权码（需第二块屏）—');
-    const qr = await yuketang.getWechatQR();
-    if (this._rcRun !== run) return;
-    if (!qr) {
-      this.setData({ rcQrTip: '获取二维码失败，先在微信里打不开就切「密码」登录' });
-      this.appendLog('✗ 拿不到微信扫码 uuid，看上面 warn 行');
-      return;
-    }
-    this._rcState = qr.state;
-    this._rcUuid = qr.uuid;
-    this._rcQrActive = true;
-    this.setData({
-      rcQrImage: qr.image,
-      rcQrTip: '长按保存，用微信「扫一扫 → 相册」识别这张码，再点确认登录',
-    });
-    this.pollWechatQR(run);
-  },
-
-  // 微信侧是长轮询（约 25 秒一回），不是自己定时问
-  async pollWechatQR(run) {
-    let rounds = 0;
-    while (this._rcQrActive && this._rcRun === run) {
-      rounds += 1;
-      if (rounds > 8) {
-        this.stopRCQRPolling();
-        this.setData({ rcQrTip: '等太久没确认，点「扫码」重新取一张' });
-        this.appendLog('✗ 轮询 8 轮仍未授权，已停止');
-        return;
-      }
-      const r = await yuketang.pollWechatQR(this._rcUuid);
-      if (this._rcRun !== run) return;
-      this.appendLog('扫码状态：errcode=' + (r.errcode || '-') + (r.code ? '（已带回 code）' : ''));
-
-      if (r.code) {
-        // 同一张码只允许提交一次回调：多条循环各提交一次会互相覆盖 session
-        if (this._rcFinishing) return;
-        this._rcFinishing = true;
-        this.stopRCQRPolling();
-        this.setData({ rcQrTip: '已授权，正在取账号信息…' });
-        const cb = await yuketang.wechatCallback(this._rcState, r.code);
-        this.appendLog('回调结果：ok=' + cb.ok + '，Cookie 数=' + cb.cookies);
-        this.finishYuketangLogin('');
-        return;
-      }
-
-      if (r.errcode === '402') {
-        this.stopRCQRPolling();
-        this.setData({ rcQrTip: '你在微信里取消了授权，重新点「扫码」' });
-        return;
-      }
-      // 408 = 还没扫；连问三轮还这样，就当这张码过期，换一张
-      if (r.errcode === '408' && rounds % 3 === 0) {
-        this.appendLog('码可能过期，换新一张');
-        this.startWechatQRLogin();
-        return;
-      }
-    }
-  },
-
   // 原版同款：GET pre-info 拿公众号二维码，再 POST /user/login {token} 长轮询
   async startRCQRLogin() {
     if (this._rcFetching) return; // 并发取码会让手里的码作废，直接忽略
@@ -340,45 +273,6 @@ Page({
     wx.navigateTo({ url: '/pages/courses/courses' });
   },
 
-  // 主通道：微信授权码不支持相册识别（微信硬限制），改用剪贴板/手动导入会话
-  async onRCCookieLogin() {
-    let text = '';
-    const clip = await this.readClipboard();
-    if (clip && clip.indexOf('sessionid') >= 0) {
-      const ok = await this.confirmDialog(
-        '检测到剪贴板里有雨课堂会话，直接用它登录？',
-        clip.slice(0, 60) + (clip.length > 60 ? '…' : '')
-      );
-      if (ok) text = clip;
-    }
-    if (!text) text = await this.askCookieText();
-    if (!text) return;
-
-    let cookies = http.parseCookieString(text);
-    // 只复制了值（没有 name=）时，按 sessionid 处理
-    if (cookies.length === 0 && /^[A-Za-z0-9._-]{16,}$/.test(text)) {
-      cookies = [{ name: 'sessionid', value: text }];
-    }
-    if (!cookies.some((c) => c.name === 'sessionid')) {
-      wx.showModal({
-        title: '没找到 sessionid',
-        content: '需要一段形如 sessionid=xxxx; csrftoken=yyyy 的内容，只复制 sessionid 的值也可以。',
-        showCancel: false,
-      });
-      return;
-    }
-    store.setCookies('', cookies);
-    this.appendLog('① 已导入会话（' + cookies.map((c) => c.name).join(',') + '），正在验证');
-    const user = await yuketang.getUserInfo('');
-    if (!user) {
-      this.setData({ rcQrTip: '会话无效或已过期；在电脑上重新登录雨课堂后再复制一次' });
-      this.appendLog('✗ 导入会话后取用户信息失败');
-      wx.showToast({ title: '会话已失效', icon: 'none' });
-      return;
-    }
-    await this.finishYuketangCookieLogin(user);
-  },
-
   // 从登录接口返回体里抠出用户资料（字段名各版本不一，做兼容）
   userFromLoginData(data) {
     if (!data) return null;
@@ -395,50 +289,6 @@ Page({
       deviceInfo: null,
       status: true,
     };
-  },
-
-  readClipboard() {
-    return new Promise((resolve) => {
-      wx.getClipboardData({
-        success: (r) => resolve(String((r && r.data) || '').trim()),
-        fail: () => resolve(''),
-      });
-    });
-  },
-
-  confirmDialog(content, detail) {
-    return new Promise((resolve) => {
-      wx.showModal({
-        title: '确认',
-        content: detail ? content + '\n\n' + detail : content,
-        success: (r) => resolve(!!r.confirm),
-        fail: () => resolve(false),
-      });
-    });
-  },
-
-  askCookieText() {
-    return new Promise((resolve) => {
-      wx.showModal({
-        title: '粘贴雨课堂会话',
-        editable: true,
-        placeholderText: 'sessionid=...; csrftoken=...',
-        success: (r) => resolve(r && r.confirm ? String(r.content || '').trim() : ''),
-        fail: () => resolve(''),
-      });
-    });
-  },
-
-  // Cookie 登录成功后的落库流程（与扫码一致）
-  async finishYuketangCookieLogin(user) {
-    store.promoteCookies(user.uid);
-    store.addAccount(user);
-    store.setCurrentSession(user.uid);
-    this.appendLog('② 雨课堂 Cookie 登录成功：' + user.name);
-    this.setData({ password: '', autoTip: '' });
-    wx.showToast({ title: '登录成功', icon: 'success' });
-    this.closeLogin();
-    wx.navigateTo({ url: '/pages/courses/courses' });
   },
 
   onCodeInput(e) {

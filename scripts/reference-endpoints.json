@@ -1,0 +1,20 @@
+[
+ "/api/v3/app/qr-code/verify",
+ "/api/v3/app/scan",
+ "/api/v3/classroom/on-lesson",
+ "/api/v3/lesson/checkin",
+ "/api/v3/lesson/location-checkin/eligibility",
+ "/api/v3/lesson/location-checkin/submit",
+ "/api/v3/lesson/presentation/fetch",
+ "/api/v3/lesson/problem/answer",
+ "/api/v3/lesson/problem/retry",
+ "/api/v3/user/code/send",
+ "/api/v3/user/code/verify",
+ "/api/v3/user/login",
+ "/api/v3/user/login/app",
+ "/api/v3/user/login/pre-info",
+ "/api/v3/user/login/wechat-auth-param",
+ "/api/v3/user/login/wechat-web-callback",
+ "/v/course_meta/learning_list/",
+ "/v/course_meta/user_info"
+]

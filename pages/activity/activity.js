@@ -23,6 +23,7 @@ Page({
   data: {
     type: '',
     typeLabel: '',
+    extras: {},
     activeId: '',
     courseId: '',
     classId: '',
@@ -117,7 +118,7 @@ Page({
           loading: false,
         });
       } else if (this.data.type === 'topic') {
-        const topicId = this.data.extras.topicId || '';
+        const topicId = (this.data.extras || {}).topicId || '';
         const topicRes = await activityApi.getTopic(topicId, uid);
         if (!topicRes || topicRes.result !== 1) throw new Error('获取主题失败');
         const topic = topicRes.data;
