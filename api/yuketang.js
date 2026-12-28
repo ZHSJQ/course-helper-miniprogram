@@ -95,12 +95,21 @@ async function sendCode(phone, ticket, rand) {
 
 // 扫码登录：拿二维码（pre-info 返回 qrContent / qrImage / token）
 async function getLoginQRCode() {
+  // 必须 GET：这个接口用 POST 会回 405（实测）。
   const res = await http.request({
     url: baseUrl() + '/api/v3/user/login/pre-info',
+    method: 'GET',
     headers: headers(''),
     userId: '',
+    timeout: 20000,
   });
-  if (!res.ok || !res.data || res.data.code !== 0) return null;
+  if (!res.ok || !res.data || res.data.code !== 0) {
+    log.warn(
+      '雨课堂 pre-info 失败：' + baseUrl() + ' status=' + (res.statusCode || 0) +
+        ' body=' + String(res.raw || res.error || '').replace(/\s+/g, ' ').slice(0, 120)
+    );
+    return null;
+  }
   const d = res.data.data || {};
   let image = d.qrImage || '';
   if (image && image.indexOf('data:') !== 0 && image.indexOf('http') !== 0) {

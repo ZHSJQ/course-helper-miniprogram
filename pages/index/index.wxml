@@ -87,7 +87,7 @@
       </view>
 
       <!-- 雨课堂登录方式 -->
-      <view wx:if="{{platform === 'yuketang' && !qrMode}}" class="switch-row">
+      <view wx:if="{{platform === 'yuketang'}}" class="switch-row">
         <text class="switch-label">登录方式</text>
         <view class="seg">
           <text class="seg-item {{rcLoginMode === 'password' ? 'seg-on' : ''}}" data-m="password" bindtap="onRcMode">密码</text>
