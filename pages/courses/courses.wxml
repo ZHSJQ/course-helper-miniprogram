@@ -1,6 +1,8 @@
 <view class="page">
   <!-- ================= 顶部渐变区 ================= -->
   <view class="hero" style="padding-top:{{statusBar + 20}}px">
+    <image class="hero-photo" src="{{heroPhoto}}" mode="aspectFill" binderror="onHeroError" />
+    <view class="hero-veil"></view>
     <view class="orb orb-a"></view>
     <view class="orb orb-b"></view>
     <view class="orb orb-c"></view>
@@ -160,13 +162,13 @@
   </view>
 
   <view class="empty-card" wx:if="{{!loading && !guest && courses.length === 0}}">
-    <image class="empty-art" src="/images/empty-course.jpg" mode="aspectFill" />
+    <view class="empty-emoji">📚</view>
     <view class="empty-title">{{error ? '暂时取不到数据' : '还没有课程'}}</view>
     <view class="empty-sub">{{error || (platform === 'yuketang' ? '雨课堂只列正在上课的课堂，等老师开课后点刷新' : '点右上角刷新，也确认下账号选的学期对不对')}}</view>
   </view>
 
   <view class="empty-card" wx:if="{{!loading && guest}}">
-    <image class="empty-art" src="/images/empty-guest.jpg" mode="aspectFill" />
+    <view class="empty-emoji">🌿</view>
     <view class="empty-title">这里现在是空的</view>
     <view class="empty-sub">登录之后，正在上的课会出现在这里；不登录也可以先看看界面。</view>
     <view class="empty-btn" bindtap="goLogin">去登录</view>

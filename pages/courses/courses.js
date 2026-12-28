@@ -61,6 +61,34 @@ const TINTS = [
   'linear-gradient(135deg,#6fd0e0,#1490a6)',
 ];
 
+// 顶部背景图：都是用户提供的风景照，已压到 750×520、单张 20~60KB
+const HERO_PHOTOS = [
+  '/images/hero/h01.jpg',
+  '/images/hero/h02.jpg',
+  '/images/hero/h03.jpg',
+  '/images/hero/h04.jpg',
+  '/images/hero/h05.jpg',
+  '/images/hero/h06.jpg',
+  '/images/hero/h07.jpg',
+  '/images/hero/h08.jpg',
+  '/images/hero/h09.jpg',
+  '/images/hero/h10.jpg',
+  '/images/hero/h11.jpg',
+  '/images/hero/h12.jpg',
+  '/images/hero/h13.jpg',
+  '/images/hero/h14.jpg',
+  '/images/hero/h15.jpg',
+  '/images/hero/h16.jpg',
+  '/images/hero/h17.jpg',
+  '/images/hero/h18.jpg',
+  '/images/hero/h19.jpg',
+  '/images/hero/h20.jpg'
+];
+
+function pickHeroPhoto() {
+  return HERO_PHOTOS[Math.floor(Math.random() * HERO_PHOTOS.length)];
+}
+
 function tintOf(text) {
   const name = String(text || '课');
   let sum = 0;
@@ -114,6 +142,7 @@ Page({
     error: '',
     lastRefresh: '',
     rcServer: 'yuketang',
+    heroPhoto: '',
   },
 
   onLoad() {
@@ -135,6 +164,7 @@ Page({
       canBack: typeof getCurrentPages === 'function' && getCurrentPages().length > 1,
     });
     this.refreshHi();
+    this.setData({ heroPhoto: pickHeroPhoto() });
     this.setData({
       notice: changelog.latest() || {},
       noticeList: changelog.ENTRIES,
@@ -252,6 +282,11 @@ Page({
     const patch = {};
     patch['courses[' + index + '].cover'] = '';
     this.setData(patch);
+  },
+
+  // 背景图万一读不到，就退回纯渐变，不留白块
+  onHeroError() {
+    this.setData({ heroPhoto: '' });
   },
 
   onAvatarError() {

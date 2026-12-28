@@ -158,11 +158,3 @@
   }
 }
 
-.empty-art {
-  display: block;
-  width: calc(100% + 64rpx);
-  height: 240rpx;
-  margin: -64rpx -32rpx 32rpx;
-  border-radius: 24rpx 24rpx 0 0;
-  background: #eef1f7;
-}
