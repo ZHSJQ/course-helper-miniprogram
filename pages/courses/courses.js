@@ -44,6 +44,7 @@ Page({
     guest: false,
     hasLive: false,
     statusBar: 20,
+    menuGap: 0,
     canBack: false,
     nowTitle: '正在获取课程…',
     notice: {},
@@ -61,8 +62,20 @@ Page({
 
   onLoad() {
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    // 右上角被微信胶囊占着：算出胶囊左边界到屏幕右边的距离，品牌行右侧留这么多，
+    // 设置按钮就永远落在胶囊左边，不会被压住。
+    let menuGap = 0;
+    try {
+      const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
+      if (menu && menu.left && info && info.windowWidth) {
+        menuGap = Math.max(0, info.windowWidth - menu.left + 6);
+      }
+    } catch (e) {
+      menuGap = 0;
+    }
     this.setData({
       statusBar: (info && info.statusBarHeight) || 20,
+      menuGap: menuGap,
       canBack: typeof getCurrentPages === 'function' && getCurrentPages().length > 1,
     });
     this.refreshHi();

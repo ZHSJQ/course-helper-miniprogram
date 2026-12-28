@@ -87,12 +87,17 @@
   color: rgba(255, 255, 255, 0.62);
   font-size: 21rpx;
 }
+/* 右上角留给微信胶囊，设置按钮靠左摆，避免被压住 */
 .brand-btn {
-  padding: 12rpx 26rpx;
+  width: 60rpx;
+  height: 60rpx;
+  line-height: 60rpx;
+  text-align: center;
   border-radius: 999rpx;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  font-size: 23rpx;
+  font-size: 28rpx;
+  flex-shrink: 0;
 }
 .brand-btn-hover {
   background: rgba(255, 255, 255, 0.26);

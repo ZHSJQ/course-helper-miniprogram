@@ -5,7 +5,7 @@
     <view class="orb orb-b"></view>
     <view class="orb orb-c"></view>
 
-    <view class="brand-row">
+    <view class="brand-row" style="padding-right:{{menuGap}}px">
       <view class="back" wx:if="{{canBack}}" bindtap="goBack" hover-class="back-hover">‹</view>
       <view class="brand">
         <view class="brand-logo">课</view>
@@ -14,7 +14,7 @@
           <view class="brand-sub">{{platformLabel}}{{user.name ? ' · ' + user.name : ''}}</view>
         </view>
       </view>
-      <view class="brand-btn" bindtap="goSettings" hover-class="brand-btn-hover">设置</view>
+      <view class="brand-btn" bindtap="goSettings" hover-class="brand-btn-hover" aria-label="设置">⚙</view>
     </view>
 
     <view class="now-pill" bindtap="onNowTap" hover-class="now-pill-hover">
