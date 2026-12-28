@@ -476,6 +476,10 @@ Page({
     wx.navigateTo({ url: '/pages/index/index?stage=server' });
   },
 
+  goTerms() {
+    wx.navigateTo({ url: '/pages/terms/terms' });
+  },
+
   goSettings() {
     wx.navigateTo({ url: '/pages/settings/settings' });
   },

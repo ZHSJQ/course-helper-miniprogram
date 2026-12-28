@@ -257,7 +257,7 @@
 /* 置顶声明：整卡最上面一条，不随「全部」折叠 */
 .notice-pin {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   margin: 0 26rpx 20rpx;
   padding: 16rpx 20rpx;
   border-radius: 16rpx;
@@ -278,7 +278,10 @@
   flex: 1;
   color: #46527a;
   font-size: 23rpx;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+.notice-pin-link {
+  color: #3b6bff;
 }
 
 .notice-head {
