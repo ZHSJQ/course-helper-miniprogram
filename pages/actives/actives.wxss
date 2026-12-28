@@ -157,10 +157,3 @@
     background-position: 0 50%;
   }
 }
-
-.empty-art {
-  display: block;
-  width: 280rpx;
-  height: 280rpx;
-  margin: 8rpx auto 4rpx;
-}

@@ -68,22 +68,12 @@ function tintOf(text) {
   return TINTS[sum % TINTS.length];
 }
 
-// 封面图：学习通给课程图，雨课堂给教师头像，能用的就显示，不能用的退回纯色块
-function coverOf(src) {
-  let u = String(src || '').trim();
-  if (u.indexOf('//') === 0) u = 'https:' + u;
-  if (u.indexOf('http://') === 0) u = u.replace('http://', 'https://');
-  if (u.indexOf('http') !== 0) return '';
-  return u;
-}
-
 function decorate(list, platform) {
   const live = platform === 'yuketang';
   return (list || []).map((c) =>
     Object.assign({}, c, {
       initial: String(c.name || '课').trim().slice(0, 1),
       tint: tintOf(c.name),
-      cover: coverOf(c.image),
       live: live,
       tag: live ? '上课中' : '学习通',
     })
@@ -245,15 +235,6 @@ Page({
   },
 
   // 头像加载失败（多半是域名没在后台白名单里）就退回文字头像，别留一块灰
-  // 某张封面挂了就单独退回色块，不影响整张列表
-  onCoverError(e) {
-    const index = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.index : -1;
-    if (index < 0) return;
-    const patch = {};
-    patch['courses[' + index + '].cover'] = '';
-    this.setData(patch);
-  },
-
   onAvatarError() {
     this.setData({ avatar: '' });
   },
