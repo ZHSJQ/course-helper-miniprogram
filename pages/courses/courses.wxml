@@ -67,7 +67,7 @@
 
     <view class="notice-pin">
       <text class="notice-pin-tag">声明</text>
-      <text class="notice-pin-text">为爱发电，不支持打赏，永久免费，无任何广告，代码开源详见<text class="notice-pin-link" catchtap="goTerms">服务条款</text></text>
+      <text class="notice-pin-text">为爱发电，不支持打赏，永久免费，无任何广告；移植自开源项目 course_helper_auto，代码开源详见<text class="notice-pin-link" catchtap="goTerms">服务条款</text></text>
     </view>
 
     <view class="notice-body">
