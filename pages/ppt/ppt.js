@@ -27,6 +27,7 @@ Page({
     joinNote: '',
 
     slides: [],
+    loadingPresentation: false,
     currentIndex: 0,
     slideImage: '',
     totalCount: 0,
@@ -188,9 +189,11 @@ Page({
         this.setData({ finished: true, statusText: '课堂已结束' });
         return;
       }
-      const timeline = msg.timeline || [];
-      let presId = msg.presentation;
-      let slideIndex = msg.slideindex;
+      // 雨课堂不同版本把这三个字段放在顶层或 data 下，两处都取
+      const body = msg.data && typeof msg.data === 'object' ? msg.data : {};
+      const timeline = msg.timeline || body.timeline || [];
+      let presId = msg.presentation || body.presentation || (msg.lesson && msg.lesson.presentation);
+      let slideIndex = msg.slideindex || body.slideindex;
       for (let i = timeline.length - 1; i >= 0; i -= 1) {
         const event = timeline[i];
         if (event.type === 'slide' && event.pres) {
@@ -201,6 +204,9 @@ Page({
       }
       if (presId) {
         await this.loadPresentation(presId);
+      } else {
+        this.addLog('hello 未带课件编号，字段：' + Object.keys(msg).join(','));
+        this.addLog('hello 内容：' + JSON.stringify(msg).slice(0, 600));
       }
       if (slideIndex) this.toSlide(slideIndex);
       this.addTimeline(timeline);
@@ -328,6 +334,18 @@ Page({
     });
     this.addLog('已加载 ' + slides.length + ' 页幻灯片');
     this.syncSlideImage();
+  },
+
+  async reloadPresentation() {
+    if (this.data.loadingPresentation) return;
+    const presId = this.data.presentationId;
+    if (!presId) {
+      this.addLog('还没有课件编号，等老师开始放映后再刷新');
+      return;
+    }
+    this.setData({ loadingPresentation: true });
+    await this.loadPresentation(presId);
+    this.setData({ loadingPresentation: false });
   },
 
   syncSlideImage() {

@@ -38,6 +38,14 @@
     </scroll-view>
   </view>
 
+  <view class="card" wx:if="{{connected && slides.length === 0}}">
+    <view class="section-title-row">
+      <text class="section-title">课件</text>
+      <text class="tag" bindtap="reloadPresentation">{{loadingPresentation ? '加载中…' : '刷新'}}</text>
+    </view>
+    <view class="empty">等待老师展示课件…</view>
+  </view>
+
   <!-- 题目 -->
   <view class="card" wx:for="{{problems}}" wx:key="problemId" wx:for-item="problem" wx:for-index="pi">
     <view class="section-title-row">
