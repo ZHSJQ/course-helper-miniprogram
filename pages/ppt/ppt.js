@@ -349,7 +349,10 @@ Page({
     }
 
     if (op === 'callpaused' && msg.event && msg.event.code === 'RANDOM_PICK') {
-      this.addEvent('随机点名', msg.event.title || '', 'RANDOM_PICK');
+      const name = msg.event.title || '';
+      this.addEvent('随机点名', name, 'RANDOM_PICK');
+      wx.vibrateLong();
+      wx.showModal({ title: '随机点名', content: '你被选中了：' + (name || '未知'), showCancel: false });
     }
   },
 
@@ -449,6 +452,70 @@ Page({
       problems.push(Object.assign({}, slide.problem, { index: problems.length + 1 }));
       this.setData({ problems: problems });
     }
+  },
+
+  // 全屏看图：交给系统图片预览，可缩放、左右滑（对应原版 _buildFullScreenPPT）
+  openFullscreen() {
+    const urls = this.data.slides.map((s) => s.cover).filter((u) => !!u);
+    if (urls.length === 0) {
+      wx.showToast({ title: '还没有课件画面', icon: 'none' });
+      return;
+    }
+    wx.previewImage({ urls: urls, current: this.data.slideImage || urls[0] });
+  },
+
+  // 保存本页（对应原版 _saveSlide）
+  saveCurrentSlide() {
+    if (!this.data.slideImage) {
+      wx.showToast({ title: '还没有课件画面', icon: 'none' });
+      return;
+    }
+    this.saveImages([this.data.slideImage]);
+  },
+
+  // 保存全部（对应原版 _saveAllSlides）
+  saveAllSlides() {
+    const urls = this.data.slides.map((s) => s.cover).filter((u) => !!u);
+    if (urls.length === 0) {
+      wx.showToast({ title: '还没有课件画面', icon: 'none' });
+      return;
+    }
+    this.saveImages(urls);
+  },
+
+  async saveImages(urls) {
+    wx.showLoading({ title: '保存中…', mask: true });
+    let ok = 0;
+    for (let i = 0; i < urls.length; i += 1) {
+      try {
+        const path = await this.downloadImage(urls[i]);
+        await this.saveToAlbum(path);
+        ok += 1;
+      } catch (e) {
+        // 单张失败不影响后面的
+      }
+    }
+    wx.hideLoading();
+    wx.showToast({ title: '已保存 ' + ok + '/' + urls.length + ' 页', icon: 'none' });
+  },
+
+  downloadImage(url) {
+    return new Promise((resolve, reject) => {
+      wx.downloadFile({
+        url: url,
+        success: (res) => {
+          if (res.statusCode === 200) resolve(res.tempFilePath);
+          else reject(new Error('下载失败 ' + res.statusCode));
+        },
+        fail: reject,
+      });
+    });
+  },
+
+  saveToAlbum(filePath) {
+    return new Promise((resolve, reject) => {
+      wx.saveImageToPhotosAlbum({ filePath: filePath, success: resolve, fail: reject });
+    });
   },
 
   prevSlide() {

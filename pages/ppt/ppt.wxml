@@ -18,11 +18,23 @@
       <text class="section-title">第 {{currentIndex + 1}} / {{totalCount}} 页</text>
       <text class="hint">{{slides[currentIndex].index}}</text>
     </view>
-    <image class="ppt-image" wx:if="{{slideImage}}" src="{{slideImage}}" mode="widthFix" show-menu-by-longpress />
+    <image
+      class="ppt-image"
+      wx:if="{{slideImage}}"
+      src="{{slideImage}}"
+      mode="widthFix"
+      bindtap="openFullscreen"
+      show-menu-by-longpress
+    />
     <view class="empty" wx:else>暂无画面</view>
     <view class="btn-row">
       <button class="btn btn-outline" bindtap="prevSlide" disabled="{{currentIndex === 0}}">上一页</button>
       <button class="btn btn-outline" bindtap="nextSlide" disabled="{{currentIndex >= totalCount - 1}}">下一页</button>
+    </view>
+    <view class="btn-row">
+      <button class="btn btn-outline" bindtap="openFullscreen">全屏</button>
+      <button class="btn btn-outline" bindtap="saveCurrentSlide">保存本页</button>
+      <button class="btn btn-outline" bindtap="saveAllSlides">保存全部</button>
     </view>
     <scroll-view class="thumb-strip" scroll-x enable-flex>
       <view
