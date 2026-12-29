@@ -42,6 +42,7 @@ Page({
     },
     logs: [],
     saved: false,
+    aiEnabled: false,
   },
 
   goPrivacy() {
@@ -101,7 +102,16 @@ Page({
         quizAutoSubmit: !!all.quizAutoSubmit,
       },
     });
-    this.setData({ logs: log.textTail(80) });
+    this.setData({ logs: log.textTail(80), aiEnabled: !!all.enableAiAnswer });
+  },
+
+  onShow() {
+    // 从 AI 二级页返回时刷新开关状态
+    this.setData({ aiEnabled: !!settings.get('enableAiAnswer') });
+  },
+
+  goAiSettings() {
+    wx.navigateTo({ url: '/pages/aiSettings/aiSettings' });
   },
 
   onServerChange(e) {
@@ -197,40 +207,15 @@ Page({
 
   save() {
     const form = this.data.form;
+    // AI 相关配置由 pages/aiSettings 独立管理，这里不再写入，避免互相覆盖
     const patch = {
       rcServer: SERVERS[this.data.serverIndex].key,
-      enableAiAnswer: !!form.enableAiAnswer,
-      aiProvider: form.aiProvider || 'deepseek',
-      aiUrl: String(form.aiUrl || '').trim(),
-      aiKey: String(form.aiKey || '').trim(),
-      aiModel: String(form.aiModel || '').trim(),
-      aiKeys: Object.assign({ deepseek: '', bigmodel: '' }, form.aiKeys || {}, {
-        [form.aiProvider || 'deepseek']: String(form.aiKey || '').trim(),
-      }),
-      aiModels: Object.assign(
-        { deepseek: 'deepseek-flash', bigmodel: 'glm-4.7-flash' },
-        form.aiModels || {},
-        { [form.aiProvider || 'deepseek']: String(form.aiModel || '').trim() }
-      ),
-      aiDelaySeconds: Number(form.aiDelaySeconds) || 0,
-      aiForceImage: !!form.aiForceImage,
       useSource91: !!form.useSource91,
       locationJitter: !!form.locationJitter,
       locationJitterRatio: Number(form.locationJitterRatio) || 0,
       quizAutoFill: !!form.quizAutoFill,
       quizAutoSubmit: !!form.quizAutoSubmit,
     };
-
-    if (patch.enableAiAnswer && !patch.aiKey) {
-      wx.showModal({
-        title: '还没填 API Key',
-        content: 'AI 自动答题需要 API Key，未填写时自动答题会静默失败。仍要保存吗？',
-        success: (res) => {
-          if (res.confirm) this.commit(patch);
-        },
-      });
-      return;
-    }
     this.commit(patch);
   },
 

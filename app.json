@@ -10,6 +10,7 @@
     "pages/captcha/captcha",
     "pages/rcSign/rcSign",
     "pages/settings/settings",
+    "pages/aiSettings/aiSettings",
     "pages/courseSettings/courseSettings",
     "pages/privacy/privacy",
     "pages/terms/terms"

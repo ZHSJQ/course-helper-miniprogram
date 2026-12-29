@@ -1,0 +1,49 @@
+<view class="page">
+  <view class="card">
+    <view class="card-title">AI 自动答题</view>
+    <view class="hint">开启后，雨课堂 PPT 课堂收到题目会自动调用你配置的大模型作答并提交。默认关闭。</view>
+
+    <view class="row">
+      <text class="row-label">启用自动答题</text>
+      <switch checked="{{form.enableAiAnswer}}" data-field="enableAiAnswer" bindchange="onSwitch" color="#3860f5" />
+    </view>
+
+    <view class="field-label">服务商</view>
+    <picker mode="selector" range="{{providers}}" range-key="name" value="{{providerIndex}}" bindchange="onProviderChange">
+      <view class="select-field" hover-class="select-field-hover">
+        <text class="select-text">{{provider.name}}</text>
+        <text class="select-arrow">▾</text>
+      </view>
+    </picker>
+    <view class="hint">{{provider.applyTip}}</view>
+
+    <view class="field-label">API Key（{{provider.name}}）</view>
+    <view class="key-row">
+      <input class="field key-input" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password="{{!showKey}}" placeholder="粘贴服务商后台的 API Key" />
+      <view class="key-eye" bindtap="toggleShowKey" hover-class="key-eye-hover">{{showKey ? '隐藏' : '显示'}}</view>
+    </view>
+    <view class="hint">API Key 只保存在本机微信缓存里，不会上传到我们的服务器；换手机或清除小程序数据后需要重新填写。</view>
+    <view class="apply-link" bindtap="copyKeySite" hover-class="apply-link-hover">去申请 API Key，复制申请页网址 ›</view>
+
+    <view class="field-label">模型</view>
+    <picker mode="selector" range="{{models}}" range-key="name" value="{{modelIndex}}" bindchange="onModelChange">
+      <view class="select-field" hover-class="select-field-hover">
+        <text class="select-text">{{models[modelIndex].name}}</text>
+        <text class="select-arrow">▾</text>
+      </view>
+    </picker>
+
+    <view class="field-label">延时提交（秒，0 表示收到就答）</view>
+    <input class="field" type="number" value="{{form.aiDelaySeconds}}" bindinput="onNumberInput" />
+    <view class="hint">延时会被理解成“剩余多少秒时提交”，若剩余时间不足则至少保留 5 秒。</view>
+
+    <view class="row">
+      <text class="row-label">强制附带 PPT 图片</text>
+      <switch checked="{{form.aiForceImage}}" data-field="aiForceImage" bindchange="onSwitch" color="#3860f5" />
+    </view>
+    <view class="hint">题目文字为空或选项无文字时，会附带当前幻灯片图片给多模态模型。</view>
+
+    <button class="btn btn-outline" bindtap="onTestAI">测试 AI 连通</button>
+    <button class="btn btn-primary" bindtap="save">保存</button>
+  </view>
+</view>

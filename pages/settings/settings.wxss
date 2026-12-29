@@ -119,3 +119,20 @@
   color: #e54545;
   border: 1rpx solid #f0c8c8;
 }
+
+/* AI 二级页入口行 */
+.row-hover {
+  background: #f7f9ff;
+}
+.row-main {
+  display: flex;
+  flex-direction: column;
+}
+.row-main .hint {
+  margin-top: 4rpx;
+}
+.row-arrow {
+  color: #b6bcc9;
+  font-size: 34rpx;
+  margin-left: 16rpx;
+}
