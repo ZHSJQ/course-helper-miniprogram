@@ -4,6 +4,7 @@
       <text class="card-title">{{title || '课堂'}}</text>
       <text class="tag {{connected ? 'tag-green' : 'tag-red'}}">{{statusText}}</text>
     </view>
+    <view class="hint" wx:if="{{joinNote}}">{{joinNote}}</view>
     <view class="hint" wx:if="{{aiEnabled}}">AI 自动答题已开启{{countdown > 0 ? '，剩余 ' + countdown + ' 秒' : ''}}</view>
     <view class="hint" wx:if="{{finished}}">课堂已结束</view>
     <view class="btn-row" wx:if="{{!connected}}">

@@ -400,25 +400,9 @@ Page({
     const course = this.data.courses[index];
     if (!course) return;
 
+    // 雨课堂：点卡片直接进课堂，进课堂即签到；扫码／位置签到作为备用入口放在课程设置里
     if (this.data.platform === 'yuketang') {
-      wx.showActionSheet({
-        itemList: ['进入 PPT 课堂', '扫码签到', '位置签到'],
-        success: (res) => {
-          if (res.tapIndex === 0) {
-            this.openPpt(course);
-          } else if (res.tapIndex === 1) {
-            wx.navigateTo({ url: '/pages/rcSign/rcSign?mode=scan' });
-          } else {
-            wx.navigateTo({
-              url:
-                '/pages/rcSign/rcSign?mode=location&lessonId=' +
-                (course.lessonId || '') +
-                '&title=' +
-                encodeURIComponent(course.name || ''),
-            });
-          }
-        },
-      });
+      this.openPpt(course);
       return;
     }
 
@@ -445,6 +429,29 @@ Page({
         course.lessonId +
         '&title=' +
         encodeURIComponent(course.name || '课堂'),
+    });
+  },
+
+  // 备用签到入口：进课堂已经签到过，这里只在需要扫码或位置签到时用
+  onBackupSign(e) {
+    const index = e.currentTarget.dataset.index;
+    const course = this.data.courses[index];
+    if (!course) return;
+    wx.showActionSheet({
+      itemList: ['扫码签到', '位置签到'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.navigateTo({ url: '/pages/rcSign/rcSign?mode=scan' });
+          return;
+        }
+        wx.navigateTo({
+          url:
+            '/pages/rcSign/rcSign?mode=location&lessonId=' +
+            (course.lessonId || '') +
+            '&title=' +
+            encodeURIComponent(course.name || ''),
+        });
+      },
     });
   },
 

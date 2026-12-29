@@ -160,6 +160,12 @@
       <view class="gcard-sub">{{item.teacher || '未标注教师'}}</view>
       <view class="gcard-foot">
         <text class="gcard-go">{{item.live ? '进课堂 ›' : '查看 ›'}}</text>
+        <text
+          class="gcard-alt"
+          wx:if="{{platform === 'yuketang' && item.lessonId}}"
+          data-index="{{index}}"
+          catchtap="onBackupSign"
+        >换种方式签到</text>
       </view>
     </view>
   </view>

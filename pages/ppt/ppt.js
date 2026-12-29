@@ -24,6 +24,7 @@ Page({
     connected: false,
     connecting: false,
     statusText: '未连接',
+    joinNote: '',
 
     slides: [],
     currentIndex: 0,
@@ -59,42 +60,48 @@ Page({
     this.enterLesson();
   },
 
-  // 进课堂要先拿到本堂课的凭证（bearer），它由加入课堂接口下发，
-  // 而不是登录接口下发；所以未加入过本堂课的时候先静默加入一次。
+  // 进课堂要先拿到本堂课的凭证（bearer），它由「加入课堂」接口下发，
+  // 而不是登录接口下发；所以未加入过本堂课的时候先加入一次。
+  // 本项目的规则是进入即签到：加入课堂的同时完成本堂课签到。
   async enterLesson() {
     const uid = store.getCurrentSession();
     if (!uid) {
-      this.setData({ statusText: '未登录雨课堂' });
+      this.setData({ statusText: '未登录雨课堂', joinNote: '' });
       return;
     }
 
     if (rc.token(uid).bearer) {
+      this.setData({ joinNote: '进入课堂即签到，本堂课已签到。' });
       this.connect();
       return;
     }
 
-    this.setData({ statusText: '正在进入课堂…' });
+    this.setData({ statusText: '正在进入课堂…', joinNote: '进入课堂即签到，正在为本堂课签到…' });
     const res = await rc.checkIn(uid, this.data.lessonId, { joinIfNotIn: true });
     if (res.code !== 0) {
-      this.setData({ statusText: '未能进入课堂' });
-      this.addLog('加入课堂失败：' + (res.message || '未知原因'));
+      this.setData({
+        statusText: '未能进入课堂',
+        joinNote: '进入课堂即签到，本堂课签到未成功。',
+      });
+      this.addLog('签到失败：' + (res.message || '未知原因'));
       wx.showModal({
-        title: '未能进入课堂',
+        title: '签到未成功',
         content:
           (res.message || '未知原因') +
-          '\n\n如果本堂课需要签到，请返回课程页用「扫码签到」进入。',
+          '\n\n进入课堂即签到，签到成功后才能进入课堂。若老师尚未开启签到，可稍后点「重新连接」；如需扫码或位置签到，返回课程页点这门课右下角的「换种方式签到」。',
         showCancel: false,
       });
       return;
     }
 
     if (!rc.token(uid).bearer) {
-      this.setData({ statusText: '课堂凭证缺失' });
-      this.addLog('加入课堂成功，但未返回 bearer');
+      this.setData({ statusText: '课堂凭证缺失', joinNote: '进入课堂即签到，已签到，但未取到课堂凭证。' });
+      this.addLog('签到成功，但未返回 bearer');
       return;
     }
 
-    this.addLog('已加入课堂');
+    this.setData({ joinNote: '进入课堂即签到，已为本堂课完成签到。' });
+    this.addLog('已进入课堂并完成签到');
     this.connect();
   },
 

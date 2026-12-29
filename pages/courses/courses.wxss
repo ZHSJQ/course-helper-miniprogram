@@ -593,9 +593,18 @@
 .gcard-foot {
   margin-top: 14rpx;
 }
+.gcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .gcard-go {
   color: #3b6bff;
   font-size: 22rpx;
+}
+.gcard-alt {
+  color: #8b93a7;
+  font-size: 21rpx;
 }
 
 /* ================= 空态 / 骨架 / 底部 ================= */
