@@ -81,12 +81,6 @@
   </view>
 
   <view class="card">
-    <view class="card-title">联系客服</view>
-    <view class="hint">登录失败、签到异常、闪退等问题，点下面的按钮直接和开发者对话；描述问题时附上上方的运行日志，定位更快。</view>
-    <button class="btn btn-primary" open-type="contact" bindcontact="onContact">联系客服</button>
-  </view>
-
-  <view class="card">
     <view class="card-title">隐私与数据</view>
     <view class="hint">个人信息如何处理见隐私权政策，使用规则见服务条款。</view>
     <button class="btn btn-outline" bindtap="goPrivacy">查看隐私权政策</button>
