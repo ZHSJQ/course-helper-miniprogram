@@ -110,6 +110,11 @@ Page({
     this.setData({ aiEnabled: !!settings.get('enableAiAnswer') });
   },
 
+  // 微信原生客服：点击后进入与客服的会话窗口（需在小程序后台「功能-客服」绑定客服人员）
+  onContact(e) {
+    log.info('用户从设置页进入客服会话');
+  },
+
   goAiSettings() {
     wx.navigateTo({ url: '/pages/aiSettings/aiSettings' });
   },
