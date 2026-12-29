@@ -14,6 +14,52 @@
   line-height: 72rpx;
 }
 
+/* 下拉选择：带 ▾ 箭头，让人一眼看出可点 */
+.select-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 88rpx;
+  margin-top: 20rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid #e4e8f0;
+  border-radius: 16rpx;
+  background: #f7f8fb;
+}
+.select-field-hover {
+  background: #eef2fb;
+  border-color: #c9d4f5;
+}
+.select-text {
+  color: #14161a;
+  font-size: 28rpx;
+}
+.select-arrow {
+  color: #3b6bff;
+  font-size: 24rpx;
+  margin-left: 12rpx;
+}
+
+/* 申请 Key：小胶囊文字按钮，替代原来那块灰底大按钮 */
+.apply-link {
+  display: inline-flex;
+  align-items: center;
+  height: 52rpx;
+  margin-top: 14rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #c9d4f5;
+  border-radius: 999rpx;
+  background: #f2f6ff;
+  color: #3b6bff;
+  font-size: 22rpx;
+}
+.apply-link-hover {
+  background: #e3ebff;
+  border-color: #a9bcf0;
+}
+
 .link-row {
   display: flex;
   gap: 24rpx;

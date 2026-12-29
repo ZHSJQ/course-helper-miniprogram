@@ -7,7 +7,7 @@ const PROVIDERS = [
     name: 'DeepSeek',
     url: 'https://api.deepseek.com/chat/completions',
     site: 'https://platform.deepseek.com/api_keys',
-    applyTip: '在 DeepSeek 开放平台创建 API Key，按 token 计费；deepseek-chat 旧别名已弃用，这里用新模型名。',
+    applyTip: '在 DeepSeek 开放平台创建 API Key，按 token 计费，新账号有赠送额度。',
     models: [
       { id: 'deepseek-flash', name: 'deepseek-flash（快、便宜）' },
       { id: 'deepseek-v4-pro', name: 'deepseek-v4-pro（更强、更贵）' },
@@ -19,7 +19,7 @@ const PROVIDERS = [
     url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
     site: 'https://open.bigmodel.cn/usercenter/apikeys',
     applyTip:
-      '在智谱 BigModel 官网（open.bigmodel.cn）注册后可免费申请 API Key，glm-4.7-flash 模型输入输出均免费。',
+      '在智谱 BigModel 官网注册后即可免费申请 API Key，glm-4.7-flash 的输入和输出都不收费。',
     models: [
       { id: 'glm-4.7-flash', name: 'glm-4.7-flash（免费）' },
       { id: 'glm-5.3-flash', name: 'glm-5.3-flash（收费，便宜）' },

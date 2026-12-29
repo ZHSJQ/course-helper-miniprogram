@@ -16,19 +16,24 @@
 
     <view class="field-label">服务商</view>
     <picker mode="selector" range="{{providers}}" range-key="name" value="{{providerIndex}}" bindchange="onProviderChange">
-      <view class="field picker-value">{{provider.name}}</view>
+      <view class="select-field" hover-class="select-field-hover">
+        <text class="select-text">{{provider.name}}</text>
+        <text class="select-arrow">▾</text>
+      </view>
     </picker>
     <view class="hint">{{provider.applyTip}}</view>
 
     <view class="field-label">API Key</view>
     <input class="field" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password placeholder="粘贴服务商后台的 API Key" />
-    <button class="btn btn-outline" bindtap="copyKeySite">复制申请地址</button>
+    <view class="apply-link" bindtap="copyKeySite" hover-class="apply-link-hover">去申请 API Key，复制申请页网址 ›</view>
 
     <view class="field-label">模型</view>
     <picker mode="selector" range="{{models}}" range-key="name" value="{{modelIndex}}" bindchange="onModelChange">
-      <view class="field picker-value">{{models[modelIndex].name}}</view>
+      <view class="select-field" hover-class="select-field-hover">
+        <text class="select-text">{{models[modelIndex].name}}</text>
+        <text class="select-arrow">▾</text>
+      </view>
     </picker>
-    <view class="hint">接口：{{form.aiUrl}}</view>
 
     <view class="field-label">延时提交（秒，0 表示收到就答）</view>
     <input class="field" type="number" value="{{form.aiDelaySeconds}}" data-field="aiDelaySeconds" bindinput="onNumberInput" />
