@@ -166,7 +166,7 @@
           data-index="{{index}}"
           hover-class="gcard-alt-hover"
           catchtap="onBackupSign"
-        >扫码 / 位置签到</view>
+        >点我 · 扫码 / 位置签到</view>
       </view>
     </view>
   </view>
