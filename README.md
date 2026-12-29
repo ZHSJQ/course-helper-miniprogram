@@ -198,7 +198,7 @@ course-helper-miniprogram/
 
 | 项目 | 作者 | 说明 |
 |---|---|---|
-| [course_helper](https://github.com/AeryCoft/course_helper) | AeryCoft | Flutter 桌面版原始实现 |
+| [course_helper](https://github.com/AneryCoft/course_helper) | AeryCoft | Flutter 桌面版原始实现 |
 | [course_helper_auto](https://github.com/Bernie-Tancang/course_helper_auto) | Bernie-Tancang | 在其上维护的分支，新增免扫码一键签到、接入 API 自动答题、手动位置选点、调试与设置界面 |
 
 雨课堂课堂的 `lessonToken` 鉴权、学习通签到与滑块验证码流程、位置签到的中心点与抖动策略，均直接沿用上游做法。谨向 **AeryCoft**、**Bernie-Tancang** 及两个项目的全部贡献者致谢。
