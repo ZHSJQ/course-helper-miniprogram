@@ -104,6 +104,21 @@
     <button class="btn btn-outline" bindtap="onRetry">重新加载签到信息</button>
   </view>
 
+  <view class="card" wx:if="{{isGroupSign}}">
+    <view class="section-title-row">
+      <text class="section-title">签到名单（已签 {{attendCount}} 人）</text>
+      <text class="tag tag-grey" bindtap="loadAttendList">{{attendLoading ? '刷新中…' : '刷新'}}</text>
+    </view>
+    <view class="item" wx:for="{{attendList}}" wx:key="uid">
+      <view class="item-main">
+        <view class="item-title">{{item.name}}</view>
+        <view class="item-sub">{{item.time}}</view>
+      </view>
+      <text class="tag tag-green">已签</text>
+    </view>
+    <view class="empty" wx:if="{{!attendLoading && attendList.length === 0}}">还没有人签到，或名单无权查看</view>
+  </view>
+
   <view class="card" wx:if="{{results.length > 0}}">
     <view class="section-title">签到结果</view>
     <view class="item" wx:for="{{results}}" wx:key="name">

@@ -46,6 +46,9 @@ Page({
     pattern: '',
 
     accounts: [],
+    attendList: [],
+    attendCount: 0,
+    attendLoading: false,
     results: [],
     currentUser: null,
     selfStatus: '',
@@ -70,6 +73,7 @@ Page({
     const user = store.getCurrentUser();
     this.setData({ currentUser: user });
     this.loadSignInfo();
+    this.loadAttendList();
   },
 
   buildDots() {
@@ -161,6 +165,43 @@ Page({
     this.setData({
       selfStatus: status === 0 ? '未签到' : K.SIGN_STATUS_TEXTS[status] || '已完成',
     });
+  },
+
+  // 签到名单（对应原版 attend_list.dart）：群聊签到没有严格权鉴，直接可读
+  async loadAttendList() {
+    if (!this.data.isGroupSign) return;
+    this.setData({ attendLoading: true });
+    const uid = store.getCurrentSession();
+    const data = await signApi.getGroupAttendList(this.data.activeId, uid);
+    const list = (data && data.yiqianList) || [];
+    const signedUids = {};
+    const rows = list.map((item) => {
+      const itemUid = String(item.uid || '');
+      signedUids[itemUid] = true;
+      return {
+        uid: itemUid,
+        name: item.name || '未知',
+        time: this.formatAttendTime(item.updatetime),
+      };
+    });
+    const accounts = this.data.accounts.map((acc) => {
+      if (!signedUids[acc.uid]) return acc;
+      return Object.assign({}, acc, { statusText: '已签到', statusOk: true });
+    });
+    this.setData({
+      attendList: rows,
+      attendCount: rows.length,
+      attendLoading: false,
+      accounts: accounts,
+    });
+  },
+
+  formatAttendTime(value) {
+    const ts = Number(value);
+    if (!ts) return '';
+    const d = new Date(ts);
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
   },
 
   buildAccountList() {

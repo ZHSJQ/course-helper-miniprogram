@@ -337,8 +337,13 @@ async function getGroupAttendList(activeId, userId) {
     headers: headers(),
     userId: userId,
   });
-  if (!res.ok || !res.data || res.data.result !== 1) return null;
-  return res.data.data;
+  if (!res.ok || !res.data) return null;
+  // 原版直接取响应体顶层的 yiqianList；有的版本多包一层 data，两处都认
+  const body = res.data;
+  if (body.yiqianList) return body;
+  if (body.data && body.data.yiqianList) return body.data;
+  if (body.data) return body.data;
+  return body;
 }
 
 async function getGroupAttendCount(activeId, userId) {
