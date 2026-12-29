@@ -113,6 +113,8 @@ Page({
   },
 
   onUnload() {
+    this.pageUnloaded = true;
+    this.closing = true;
     this.autoTimer && clearTimeout(this.autoTimer);
     this.countdownTimer && clearInterval(this.countdownTimer);
     if (this.socket) {
@@ -146,8 +148,11 @@ Page({
       this.setData({ statusText: '未取得课堂令牌' });
       return;
     }
+    // 已经在连或在连成的连接上，别重复开
+    if (this.connectingSocket || this.data.connected) return;
 
     if (this.socket) {
+      this.closing = true;
       try {
         this.socket.close();
       } catch (e) {
@@ -165,13 +170,18 @@ Page({
     );
 
     this.setData({ connecting: true, statusText: '正在连接课堂…' });
+    this.connectingSocket = true;
+    this.closing = false;
+
     const socket = wx.connectSocket({ url: rc.wsUrl() });
     this.socket = socket;
 
     socket.onOpen(() => {
+      this.connectingSocket = false;
       this.setData({ connected: true, connecting: false, statusText: '已连接' });
       this.addLog('WebSocket 已连接');
-      this.sendHello(socket, auth);
+      // 小程序没有 readyState，onOpen 后直接发；失败靠 fail 回调重试
+      setTimeout(() => this.sendHello(socket, auth, 0), 50);
     });
 
     socket.onMessage((res) => {
@@ -185,27 +195,37 @@ Page({
     });
 
     socket.onError(() => {
-      this.setData({ connecting: false, connected: false, statusText: '连接失败，请检查网络' });
-      this.addLog('WebSocket 连接失败');
+      this.connectingSocket = false;
+      this.addLog('WebSocket 连接异常');
     });
 
     socket.onClose(() => {
+      this.connectingSocket = false;
+      if (this.socket === socket) this.socket = null;
+      if (this.closing || this.pageUnloaded) return;
       this.setData({ connected: false, connecting: false, statusText: '连接已断开' });
       this.addLog('WebSocket 已断开');
+      this.scheduleReconnect();
     });
   },
 
-  // onOpen 时 readyState 偶尔还没变成 OPEN，直接 send 会报 fail SocketTask.readyState is not OPEN
-  sendHello(socket, auth, attempt) {
-    const tries = attempt || 0;
-    if (socket.readyState !== 1) {
-      if (tries > 20) {
-        this.addLog('连接未就绪，放弃发送 hello');
-        return;
-      }
-      setTimeout(() => this.sendHello(socket, auth, tries + 1), 50);
+  // 断线自动重连（原版靠前台服务保活，小程序只能自己重连）
+  scheduleReconnect() {
+    const times = (this.reconnectTimes || 0) + 1;
+    if (times > 3) {
+      this.addLog('重连 3 次未成功，请点「重新连接」');
       return;
     }
+    this.reconnectTimes = times;
+    this.setData({ statusText: '连接已断开，正在重连…' });
+    setTimeout(() => {
+      if (this.pageUnloaded) return;
+      this.enterLesson();
+    }, 800 * times);
+  },
+
+  sendHello(socket, auth, attempt) {
+    const tries = attempt || 0;
     socket.send({
       data: JSON.stringify({
         op: 'hello',
@@ -214,6 +234,13 @@ Page({
         auth: auth,
         lessonid: this.data.lessonId,
       }),
+      fail: () => {
+        if (tries >= 3) {
+          this.addLog('hello 发送失败');
+          return;
+        }
+        setTimeout(() => this.sendHello(socket, auth, tries + 1), 300);
+      },
     });
   },
 
@@ -231,7 +258,9 @@ Page({
         this.addLog('课堂端未通过鉴权（authorize failed）');
         if (!this.authWithPrefix) {
           this.addLog('改用 Bearer 前缀再试一次');
-          this.connect(true);
+          this.setData({ connected: false });
+          this.forceClose();
+          setTimeout(() => this.connect(true), 200);
         }
         return;
       }
@@ -609,11 +638,24 @@ Page({
   },
 
   reconnect() {
+    this.reconnectTimes = 0;
+    this.pageUnloaded = false;
+    this.setData({ connected: false, connecting: false });
+    this.forceClose();
+    this.enterLesson();
+  },
+
+  forceClose() {
+    this.closing = true;
+    this.connectingSocket = false;
     if (this.socket) {
-      this.socket.close();
+      try {
+        this.socket.close();
+      } catch (e) {
+        // ignore
+      }
       this.socket = null;
     }
-    this.enterLesson();
   },
 
   copyLogs() {
