@@ -14,14 +14,17 @@
       <switch checked="{{form.enableAiAnswer}}" data-field="enableAiAnswer" bindchange="onSwitch" color="#3860f5" />
     </view>
 
-    <view class="field-label">接口地址</view>
-    <input class="field" value="{{form.aiUrl}}" data-field="aiUrl" bindinput="onInput" placeholder="https://api.openai.com/v1/chat/completions" />
+    <view class="field-label">服务商</view>
+    <picker mode="selector" range="{{providers}}" range-key="name" value="{{providerIndex}}" bindchange="onProviderChange">
+      <view class="field picker-value">{{provider.name}}</view>
+    </picker>
+    <view class="hint">{{provider.applyTip}}</view>
 
     <view class="field-label">API Key</view>
-    <input class="field" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password placeholder="sk-..." />
+    <input class="field" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password placeholder="粘贴服务商后台的 API Key" />
+    <button class="btn btn-outline" bindtap="copyKeySite">复制申请地址</button>
 
-    <view class="field-label">模型</view>
-    <input class="field" value="{{form.aiModel}}" data-field="aiModel" bindinput="onInput" placeholder="gpt-4o-mini" />
+    <view class="hint">模型：{{form.aiModel}} · 接口：{{form.aiUrl}}</view>
 
     <view class="field-label">延时提交（秒，0 表示收到就答）</view>
     <input class="field" type="number" value="{{form.aiDelaySeconds}}" data-field="aiDelaySeconds" bindinput="onNumberInput" />

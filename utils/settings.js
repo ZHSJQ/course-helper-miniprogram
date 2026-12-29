@@ -11,9 +11,10 @@ const DEFAULTS = {
   useSource91: true, // 一键直签 source=91（服务端遗留兼容，随时可能失效）
   // AI 自动答题（PPT 课堂）
   enableAiAnswer: false,
-  aiUrl: 'https://api.openai.com/v1/chat/completions',
+  aiProvider: 'deepseek',
+  aiUrl: 'https://api.deepseek.com/chat/completions',
   aiKey: '',
-  aiModel: 'gpt-3.5-turbo',
+  aiModel: 'deepseek-chat',
   aiDelaySeconds: 0, // 0 = 收到题立刻答；N = 剩余 N 秒时提交
   aiForceImage: false, // 强制附带 PPT 图片，供多模态模型识别图片选项
   // 位置签到

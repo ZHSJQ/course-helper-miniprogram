@@ -1,4 +1,4 @@
-// AI 自动答题：OpenAI 兼容的 Chat Completions 接口。
+// AI 自动答题：OpenAI 兼容的 Chat Completions 接口（仅支持 DeepSeek / 智谱 BigModel）。
 // 对应原工程 lib/utils/ai_helper.dart。
 
 const http = require('../utils/http');
@@ -26,7 +26,7 @@ const TYPE_LABELS = {
 
 function normalizeUrl(url) {
   let apiUrl = String(url || '').trim();
-  if (!apiUrl) apiUrl = 'https://api.openai.com/v1/chat/completions';
+  if (!apiUrl) apiUrl = 'https://api.deepseek.com/chat/completions';
   if (apiUrl.slice(-1) === '/') apiUrl = apiUrl.slice(0, -1);
   if (apiUrl.indexOf('/chat/completions') < 0) apiUrl += '/chat/completions';
   return apiUrl;

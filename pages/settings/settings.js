@@ -5,6 +5,7 @@ const settings = require('../../utils/settings');
 const storage = require('../../utils/store');
 const log = require('../../utils/log');
 const ai = require('../../api/ai');
+const aiProviders = require('../../utils/aiProviders');
 
 const SERVERS = [
   { key: 'yuketang', label: '雨课堂（yuketang）' },
@@ -17,8 +18,12 @@ Page({
   data: {
     servers: SERVERS,
     serverIndex: 0,
+    providers: aiProviders.list(),
+    providerIndex: 0,
+    provider: aiProviders.list()[0],
     form: {
       enableAiAnswer: false,
+      aiProvider: 'deepseek',
       aiUrl: '',
       aiKey: '',
       aiModel: '',
@@ -52,13 +57,19 @@ Page({
       0,
       SERVERS.findIndex((s) => s.key === all.rcServer)
     );
+    // 只支持 DeepSeek 与智谱 BigModel，地址和模型由服务商决定，不再让用户手填
+    const providerKey = all.aiProvider || aiProviders.guessKey(all.aiUrl);
+    const provider = aiProviders.find(providerKey);
     this.setData({
       serverIndex: serverIndex,
+      providerIndex: aiProviders.indexOf(provider.key),
+      provider: provider,
       form: {
         enableAiAnswer: !!all.enableAiAnswer,
-        aiUrl: all.aiUrl || '',
+        aiProvider: provider.key,
+        aiUrl: provider.url,
         aiKey: all.aiKey || '',
-        aiModel: all.aiModel || '',
+        aiModel: provider.model,
         aiDelaySeconds: Number(all.aiDelaySeconds) || 0,
         aiForceImage: !!all.aiForceImage,
         useSource91: all.useSource91 !== false,
@@ -73,6 +84,24 @@ Page({
 
   onServerChange(e) {
     this.setData({ serverIndex: Number(e.detail.value) });
+  },
+
+  onProviderChange(e) {
+    const index = Number(e.detail.value) || 0;
+    const provider = this.data.providers[index];
+    const form = Object.assign({}, this.data.form);
+    form.aiProvider = provider.key;
+    form.aiUrl = provider.url;
+    form.aiModel = provider.model;
+    this.setData({ providerIndex: index, provider: provider, form: form });
+  },
+
+  copyKeySite() {
+    const provider = this.data.provider;
+    wx.setClipboardData({
+      data: provider.site,
+      success: () => wx.showToast({ title: '申请地址已复制', icon: 'none' }),
+    });
   },
 
   onInput(e) {
@@ -112,6 +141,7 @@ Page({
     const patch = {
       rcServer: SERVERS[this.data.serverIndex].key,
       enableAiAnswer: !!form.enableAiAnswer,
+      aiProvider: form.aiProvider || 'deepseek',
       aiUrl: String(form.aiUrl || '').trim(),
       aiKey: String(form.aiKey || '').trim(),
       aiModel: String(form.aiModel || '').trim(),
