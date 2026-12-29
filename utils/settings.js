@@ -14,7 +14,7 @@ const DEFAULTS = {
   aiProvider: 'deepseek',
   aiUrl: 'https://api.deepseek.com/chat/completions',
   aiKey: '',
-  aiModel: 'deepseek-chat',
+  aiModel: 'deepseek-flash',
   aiDelaySeconds: 0, // 0 = 收到题立刻答；N = 剩余 N 秒时提交
   aiForceImage: false, // 强制附带 PPT 图片，供多模态模型识别图片选项
   // 位置签到

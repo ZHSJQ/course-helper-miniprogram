@@ -21,6 +21,8 @@ Page({
     providers: aiProviders.list(),
     providerIndex: 0,
     provider: aiProviders.list()[0],
+    models: aiProviders.list()[0].models,
+    modelIndex: 0,
     form: {
       enableAiAnswer: false,
       aiProvider: 'deepseek',
@@ -60,16 +62,21 @@ Page({
     // 只支持 DeepSeek 与智谱 BigModel，地址和模型由服务商决定，不再让用户手填
     const providerKey = all.aiProvider || aiProviders.guessKey(all.aiUrl);
     const provider = aiProviders.find(providerKey);
+    // 模型：老配置里的 deepseek-chat / glm-4-flash 等可能已弃用，认不出来的回落到该家默认模型
+    let modelIndex = provider.models.findIndex((m) => m.id === all.aiModel);
+    if (modelIndex < 0) modelIndex = 0;
     this.setData({
       serverIndex: serverIndex,
       providerIndex: aiProviders.indexOf(provider.key),
       provider: provider,
+      models: provider.models,
+      modelIndex: modelIndex,
       form: {
         enableAiAnswer: !!all.enableAiAnswer,
         aiProvider: provider.key,
         aiUrl: provider.url,
         aiKey: all.aiKey || '',
-        aiModel: provider.model,
+        aiModel: provider.models[modelIndex].id,
         aiDelaySeconds: Number(all.aiDelaySeconds) || 0,
         aiForceImage: !!all.aiForceImage,
         useSource91: all.useSource91 !== false,
@@ -92,8 +99,22 @@ Page({
     const form = Object.assign({}, this.data.form);
     form.aiProvider = provider.key;
     form.aiUrl = provider.url;
-    form.aiModel = provider.model;
-    this.setData({ providerIndex: index, provider: provider, form: form });
+    form.aiModel = provider.models[0].id;
+    this.setData({
+      providerIndex: index,
+      provider: provider,
+      models: provider.models,
+      modelIndex: 0,
+      form: form,
+    });
+  },
+
+  onModelChange(e) {
+    const index = Number(e.detail.value) || 0;
+    const model = this.data.models[index];
+    const form = Object.assign({}, this.data.form);
+    form.aiModel = model.id;
+    this.setData({ modelIndex: index, form: form });
   },
 
   copyKeySite() {
