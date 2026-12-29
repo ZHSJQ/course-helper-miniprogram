@@ -1,0 +1,28 @@
+<view class="page">
+  <view class="card">
+    <view class="section-title">拖动滑块完成拼图</view>
+    <view class="hint">老师开启了防作弊验证，验证通过后会自动重试签到。</view>
+    <view class="hint th-sub-warn" wx:if="{{error}}">{{error}}</view>
+  </view>
+
+  <view class="card">
+    <view class="slide-box" wx:if="{{shade}}">
+      <image class="slide-bg" src="{{shade}}" mode="aspectFill" />
+      <image class="slide-cut" src="{{cutout}}" mode="aspectFill" style="left:{{pos}}rpx" />
+    </view>
+    <view class="empty" wx:if="{{loading}}">加载验证码…</view>
+    <slider
+      wx:if="{{shade}}"
+      class="slide-bar"
+      min="0"
+      max="264"
+      value="{{value}}"
+      block-size="24"
+      activeColor="#3860f5"
+      bindchanging="onChanging"
+      bindchange="onSlideChange"
+      disabled="{{submitting}}"
+    />
+    <button class="btn btn-outline" bindtap="reload" disabled="{{submitting}}">换一张</button>
+  </view>
+</view>

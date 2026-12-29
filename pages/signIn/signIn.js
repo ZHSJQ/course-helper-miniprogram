@@ -512,8 +512,12 @@ Page({
     });
   },
 
-  async signForAccount(account) {
+  async signForAccount(account, retried) {
     const uid = account.uid;
+    this.userValidate = this.userValidate || {};
+    this.userEnc2 = this.userEnc2 || {};
+    const validate = this.userValidate[uid] || '';
+    const enc2 = this.userEnc2[uid] || '';
     const courseId = this.data.courseId;
     const activeId = this.data.activeId;
     const point = this.getSubmitPoint();
@@ -542,18 +546,23 @@ Page({
           raw = await signApi.groupSign(uid, activeId, { objectId: account.objectId });
         }
       } else if (this.data.signType === 'normal') {
-        raw = await signApi.normalSign(uid, courseId, activeId, { objectId: account.objectId });
+        raw = await signApi.normalSign(uid, courseId, activeId, {
+          objectId: account.objectId,
+          validate: validate,
+        });
       } else if (this.data.signType === 'pattern') {
         raw = await signApi.codeSign(uid, courseId, activeId, this.data.pattern, {
           address: point ? point.address : '',
           latitude: point ? point.latitude : undefined,
           longitude: point ? point.longitude : undefined,
+          validate: validate,
         });
       } else if (this.data.signType === 'code') {
         raw = await signApi.codeSign(uid, courseId, activeId, this.data.code, {
           address: point ? point.address : '',
           latitude: point ? point.latitude : undefined,
           longitude: point ? point.longitude : undefined,
+          validate: validate,
         });
       } else if (this.data.signType === 'qrcode') {
         raw = await signApi.qrCodeSign(uid, courseId, activeId, this.data.qrEnc, {
@@ -562,6 +571,8 @@ Page({
           longitude: point ? point.longitude : undefined,
           faceId: faceId,
           faceEnc: faceEnc,
+          validate: validate,
+          enc2: enc2,
         });
       } else if (this.data.signType === 'location') {
         raw = await signApi.locationSign(
@@ -571,7 +582,7 @@ Page({
           point.address,
           point.latitude,
           point.longitude,
-          { faceId: faceId, faceEnc: faceEnc }
+          { faceId: faceId, faceEnc: faceEnc, validate: validate }
         );
       }
     } catch (e) {
@@ -584,13 +595,38 @@ Page({
     if (text === 'success2') return { name: account.name, ok: false, message: '已过截止时间' };
     if (text.indexOf('签到失败，请重新扫描') >= 0) return { name: account.name, ok: false, message: '二维码已过期' };
     if (text.indexOf('validate') === 0) {
-      return {
-        name: account.name,
-        ok: false,
-        message: '需要滑块验证码（小程序无法渲染），请在浏览器或客户端完成',
-      };
+      if (retried) {
+        return { name: account.name, ok: false, message: '验证已通过但签到仍未成功' };
+      }
+      // validate_XXX 里带 enc2，二维码签到重试时要用
+      const parts = text.split('_');
+      if (parts.length > 1) this.userEnc2[uid] = parts[1];
+      this.setStatus(uid, '需要滑块验证', false);
+      const ok = await this.openCaptcha(uid);
+      if (!ok) return { name: account.name, ok: false, message: '验证码未通过，签到取消' };
+      return this.signForAccount(account, true);
     }
     return { name: account.name, ok: false, message: text || '无响应' };
+  },
+
+  // 打开滑块页，拿到 validate 后存起来（同一账号重试用）
+  openCaptcha(uid) {
+    return new Promise((resolve) => {
+      wx.navigateTo({
+        url: '/pages/captcha/captcha?referer=' + encodeURIComponent(this.data.activeUrl || ''),
+        events: {
+          validate: (validate) => {
+            if (validate) {
+              this.userValidate[uid] = validate;
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          },
+        },
+        fail: () => resolve(false),
+      });
+    });
   },
 
   onRetry() {
