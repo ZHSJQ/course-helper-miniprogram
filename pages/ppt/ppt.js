@@ -56,6 +56,45 @@ Page({
     if (this.data.presentationId) {
       this.loadPresentation(this.data.presentationId);
     }
+    this.enterLesson();
+  },
+
+  // 进课堂要先拿到本堂课的凭证（bearer），它由加入课堂接口下发，
+  // 而不是登录接口下发；所以未加入过本堂课的时候先静默加入一次。
+  async enterLesson() {
+    const uid = store.getCurrentSession();
+    if (!uid) {
+      this.setData({ statusText: '未登录雨课堂' });
+      return;
+    }
+
+    if (rc.token(uid).bearer) {
+      this.connect();
+      return;
+    }
+
+    this.setData({ statusText: '正在进入课堂…' });
+    const res = await rc.checkIn(uid, this.data.lessonId, { joinIfNotIn: true });
+    if (res.code !== 0) {
+      this.setData({ statusText: '未能进入课堂' });
+      this.addLog('加入课堂失败：' + (res.message || '未知原因'));
+      wx.showModal({
+        title: '未能进入课堂',
+        content:
+          (res.message || '未知原因') +
+          '\n\n如果本堂课需要签到，请返回课程页用「扫码签到」进入。',
+        showCancel: false,
+      });
+      return;
+    }
+
+    if (!rc.token(uid).bearer) {
+      this.setData({ statusText: '课堂凭证缺失' });
+      this.addLog('加入课堂成功，但未返回 bearer');
+      return;
+    }
+
+    this.addLog('已加入课堂');
     this.connect();
   },
 
@@ -503,7 +542,7 @@ Page({
       this.socket.close();
       this.socket = null;
     }
-    this.connect();
+    this.enterLesson();
   },
 
   copyLogs() {
