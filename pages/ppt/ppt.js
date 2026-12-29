@@ -142,7 +142,9 @@ Page({
     }
 
     this.setData({ connecting: true, statusText: '正在连接课堂…' });
-    const socket = wx.connectSocket({ url: rc.wsUrl() });
+    const header = rc.wsHeaders(store.getCurrentSession());
+    this.addLog('握手附带' + (header.Cookie ? '登录 Cookie' : '无 Cookie（登录态可能已过期）'));
+    const socket = wx.connectSocket({ url: rc.wsUrl(), header: header });
     this.socket = socket;
 
     socket.onOpen(() => {

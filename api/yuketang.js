@@ -413,6 +413,18 @@ async function answerProblem(userId, problemId, problemType, options) {
 }
 
 // WebSocket 地址（课堂实时消息）
+// WebSocket 握手头：雨课堂的 wsapp 同时看 Cookie 与客户端标识，
+// 只发 hello.auth 而不带 Cookie 会被判 authorize failed。
+function wsHeaders(userId) {
+  const headers = K.rainClassroomHeaders(store.getUniqueId());
+  Object.keys(headers).forEach((key) => {
+    if (headers[key] === undefined || headers[key] === null) delete headers[key];
+  });
+  const cookies = store.getCookies(userId);
+  if (cookies.length > 0) headers.Cookie = http.cookieHeader(cookies);
+  return headers;
+}
+
 function wsUrl() {
   const server = settings.get('rcServer') || 'yuketang';
   return server === 'yuketang' ? 'wss://www.yuketang.cn/wsapp/' : 'wss://' + server + '.yuketang.cn/wsapp/';
@@ -423,6 +435,7 @@ module.exports = {
   getLoginQRCode: getLoginQRCode,
   loginQRCode: loginQRCode,
   wsUrl: wsUrl,
+  wsHeaders: wsHeaders,
   token: token,
   login: login,
   sendCode: sendCode,
