@@ -603,8 +603,20 @@
   font-size: 22rpx;
 }
 .gcard-alt {
-  color: #8b93a7;
+  display: flex;
+  align-items: center;
+  height: 44rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid #d3d9ee;
+  border-radius: 999rpx;
+  background: #f7f9ff;
+  color: #4a5578;
   font-size: 21rpx;
+  line-height: 1;
+}
+.gcard-alt-hover {
+  background: #e8eeff;
+  border-color: #b9c6ef;
 }
 
 /* ================= 空态 / 骨架 / 底部 ================= */
