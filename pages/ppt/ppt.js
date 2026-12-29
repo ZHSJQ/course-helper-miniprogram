@@ -344,6 +344,8 @@ Page({
       const list = msg.notifications || [];
       list.forEach((n) => {
         this.addEvent('通知', n.content || '', n.code || '');
+        // 老师发起位置签到时自动提交（对齐原版 _handleNotification）
+        if (n.code === 'location_checkin_need_sign') this.autoLocationSignIn();
       });
       return;
     }
@@ -568,6 +570,49 @@ Page({
   },
 
   // AI 延时答题：delay 表示"剩余多少秒时提交"
+  // 位置签到：先查资格拿老师给的圆心，再在半径内随机偏移提交
+  async autoLocationSignIn() {
+    const uid = store.getCurrentSession();
+    const data = await rc.getLocationEligibility(uid);
+    if (!data) {
+      this.addLog('位置签到：未取到签到信息');
+      return;
+    }
+    if (!data.needLocationSignIn) {
+      this.addLog('位置签到：当前无需签到');
+      return;
+    }
+    const session = data.session || {};
+    const lat = Number(session.centerLat);
+    const lng = Number(session.centerLng);
+    if (!lat || !lng) {
+      this.addLog('位置签到：接口未返回圆心，请到课程页用位置签到选点');
+      return;
+    }
+    const radius = Number(session.radiusM) || 50;
+    const point = this.offsetPoint(lat, lng, radius);
+    const res = await rc.submitLocation(
+      uid,
+      this.data.lessonId,
+      point.lat,
+      point.lng,
+      session.locationName || '中心点附近'
+    );
+    const ok = res && res.code === 0;
+    this.addLog('位置签到：' + (ok ? '成功' : '失败 ' + ((res && res.message) || '')));
+    this.addEvent('位置签到', ok ? '已提交' : '提交失败', 'location_checkin');
+  },
+
+  offsetPoint(lat, lng, radiusM) {
+    if (!settings.get('locationJitter')) return { lat: lat, lng: lng };
+    const ratio = Number(settings.get('locationJitterRatio')) || 0.6;
+    const distance = radiusM * ratio * Math.sqrt(Math.random());
+    const angle = Math.random() * Math.PI * 2;
+    const dLat = (distance * Math.sin(angle)) / 111320;
+    const dLng = (distance * Math.cos(angle)) / (111320 * Math.cos((lat * Math.PI) / 180));
+    return { lat: lat + dLat, lng: lng + dLng };
+  },
+
   startAutoAnswer(totalSeconds, problemId) {
     if (!settings.get('enableAiAnswer')) return;
     this.autoTimer && clearTimeout(this.autoTimer);
