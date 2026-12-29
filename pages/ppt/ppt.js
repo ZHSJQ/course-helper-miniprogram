@@ -72,8 +72,11 @@ Page({
     }
 
     const cached = rc.token(uid);
-    // 旧凭证可能属于上一堂课，拿它连新课堂会被判 authorize failed
-    if (cached.bearer && String(cached.lessonId || '') === String(this.data.lessonId || '')) {
+    // 判据与原版一致：课堂端认的是 lessonToken，且必须属于本堂课
+    if (
+      cached.lessonToken &&
+      String(cached.lessonId || '') === String(this.data.lessonId || '')
+    ) {
       this.setData({ joinNote: '进入课堂即签到，本堂课已签到。' });
       this.connect();
       return;
@@ -86,20 +89,21 @@ Page({
         statusText: '未能进入课堂',
         joinNote: '进入课堂即签到，本堂课签到未成功。',
       });
-      this.addLog('签到失败：' + (res.message || '未知原因'));
+      this.addLog('签到失败：code=' + res.code + ' ' + (res.message || '未知原因'));
+      const needQr = res.code === 50070 || res.code === 50700;
       wx.showModal({
-        title: '签到未成功',
+        title: needQr ? '请先扫描动态二维码' : '签到未成功',
         content:
-          (res.message || '未知原因') +
-          '\n\n进入课堂即签到，签到成功后才能进入课堂。若老师尚未开启签到，可稍后点「重新连接」；如需扫码或位置签到，返回课程页点这门课右下角的「换种方式签到」。',
+          (needQr ? '本堂课要求扫描老师投屏的动态二维码，请返回课程页点「换种方式签到 → 扫码签到」。' : (res.message || '未知原因')) +
+          (needQr ? '' : '\n\n进入课堂即签到，签到成功后才能进入课堂。若老师尚未开启签到，可稍后点「重新连接」；如需扫码或位置签到，返回课程页点这门课右下角的「换种方式签到」。'),
         showCancel: false,
       });
       return;
     }
 
-    if (!rc.token(uid).bearer) {
-      this.setData({ statusText: '课堂凭证缺失', joinNote: '进入课堂即签到，已签到，但未取到课堂凭证。' });
-      this.addLog('签到成功，但未返回 bearer');
+    if (!rc.token(uid).lessonToken) {
+      this.setData({ statusText: '课堂凭证缺失', joinNote: '进入课堂即签到，已签到，但未取到课堂令牌。' });
+      this.addLog('签到成功，但接口未返回 lessonToken');
       return;
     }
 
@@ -138,8 +142,8 @@ Page({
 
   connect(useBearerPrefix) {
     const token = rc.token(store.getCurrentSession());
-    if (!token || !token.bearer) {
-      this.setData({ statusText: '未登录雨课堂，请先登录后再进入课堂' });
+    if (!token || !token.lessonToken) {
+      this.setData({ statusText: '未取得课堂令牌' });
       return;
     }
 
@@ -152,17 +156,16 @@ Page({
       this.socket = null;
     }
 
-    const raw = token.bearer;
+    // 原版用 RCCourseApi.lessonToken 作为 hello.auth，不是签到响应头里的 bearer
+    const raw = token.lessonToken;
     const auth = useBearerPrefix && raw.indexOf('Bearer ') !== 0 ? 'Bearer ' + raw : raw;
     this.authWithPrefix = !!useBearerPrefix;
     this.addLog(
-      '凭证 ' + raw.slice(0, 6) + '…（长度 ' + raw.length + '），课堂 ' + (token.lessonId || '无')
+      '课堂令牌 ' + raw.slice(0, 6) + '…（长度 ' + raw.length + '），课堂 ' + (token.lessonId || '无')
     );
 
     this.setData({ connecting: true, statusText: '正在连接课堂…' });
-    const header = rc.wsHeaders(store.getCurrentSession());
-    this.addLog('握手附带' + (header.Cookie ? '登录 Cookie' : '无 Cookie（登录态可能已过期）'));
-    const socket = wx.connectSocket({ url: rc.wsUrl(), header: header });
+    const socket = wx.connectSocket({ url: rc.wsUrl() });
     this.socket = socket;
 
     socket.onOpen(() => {
