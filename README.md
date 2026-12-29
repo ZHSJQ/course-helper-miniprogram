@@ -2,6 +2,21 @@
 
 把 Flutter 桌面版「鹊助手」（学习通 + 雨课堂）的全部功能，重写成一个原生微信小程序工程，不依赖任何后端服务，原始请求直接打到学习通与雨课堂。
 
+## 上游项目与致谢
+
+本工程是对以下开源项目的功能移植与重写：
+
+| 项目 | 作者 | 地址 | 说明 |
+|---|---|---|---|
+| course_helper | AeryCoft | https://github.com/AeryCoft/course_helper | Flutter 桌面版原始实现 |
+| course_helper_auto | Bernie-Tancang | https://github.com/Bernie-Tancang/course_helper_auto | 在 AeryCoft 版本上维护的分支，新增免扫码一键签到、接入 API 自动答题、手动位置选点、调试界面与设置界面 |
+
+界面结构、接口路径、请求参数、凭证与签名机制均以上述项目为实现基准逐项对齐；雨课堂 `lessonToken` 鉴权、学习通签到与滑块验证码、位置签到中心点与抖动，直接沿用上游做法。
+
+谨向 **AeryCoft**、**Bernie-Tancang** 及两个项目的全部贡献者致谢。
+
+本工程与上游一致，依 **GPL-3.0** 许可发布（见 [LICENSE](LICENSE)）；修改与再分发须继续遵循 GPL-3.0，并保留原作者署名与许可声明。
+
 ## 这是什么
 
 - 一套可以直接用「微信开发者工具」打开、编译、真机运行的小程序源码。
