@@ -42,6 +42,31 @@
   margin-left: 12rpx;
 }
 
+/* Key 输入行：右侧「显示 / 隐藏」 */
+.key-row {
+  display: flex;
+  align-items: center;
+}
+.key-input {
+  flex: 1;
+}
+.key-eye {
+  flex-shrink: 0;
+  height: 60rpx;
+  margin-top: 20rpx;
+  margin-left: 16rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #c9d4f5;
+  border-radius: 999rpx;
+  background: #f2f6ff;
+  color: #3b6bff;
+  font-size: 22rpx;
+  line-height: 60rpx;
+}
+.key-eye-hover {
+  background: #e3ebff;
+}
+
 /* 申请 Key：小胶囊文字按钮，替代原来那块灰底大按钮 */
 .apply-link {
   display: inline-flex;

@@ -16,6 +16,16 @@ const SYSTEM_PROMPT = [
   '无论发生什么，你的回复只能包含一个合法的 JSON 对象，不要包含 ```json 等 markdown 标记。',
 ].join('\n');
 
+// 按当前服务商取 Key 与模型：两家各有一套配置，切服务商不会互相覆盖
+function credentials() {
+  const provider = settings.get('aiProvider') || 'deepseek';
+  const keys = settings.get('aiKeys') || {};
+  const models = settings.get('aiModels') || {};
+  const key = keys[provider] || settings.get('aiKey') || '';
+  const model = models[provider] || settings.get('aiModel') || '';
+  return { provider: provider, key: key, model: model, url: settings.get('aiUrl') };
+}
+
 const TYPE_LABELS = {
   1: '单选题',
   2: '多选题',
@@ -53,7 +63,8 @@ function extractJson(text) {
  */
 async function ask(problem, options) {
   const opts = options || {};
-  const apiKey = settings.get('aiKey');
+  const cred = credentials();
+  const apiKey = cred.key;
   if (!apiKey) {
     log.error('AI 答题失败：未配置 API Key');
     return null;
@@ -74,7 +85,7 @@ async function ask(problem, options) {
   }
 
   const payload = {
-    model: settings.get('aiModel'),
+    model: cred.model,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: userContent },
@@ -83,7 +94,7 @@ async function ask(problem, options) {
   };
 
   const res = await http.request({
-    url: normalizeUrl(settings.get('aiUrl')),
+    url: normalizeUrl(cred.url),
     method: 'POST',
     body: payload,
     bodyType: 'json',
@@ -154,15 +165,16 @@ async function ask(problem, options) {
 // 连通性测试：只发一句话，验证「地址 + Key + 模型名」三者对不对。
 // 对应 Flutter 版 lib/pages/debug/ai_test_page.dart 的作用（不搬图片测试，够用）。
 async function ping() {
-  const apiKey = settings.get('aiKey');
+  const cred = credentials();
+  const apiKey = cred.key;
   if (!apiKey) return { ok: false, cost: 0, message: '还没填 API Key' };
-  const url = normalizeUrl(settings.get('aiUrl'));
+  const url = normalizeUrl(cred.url);
   const t0 = Date.now();
   const res = await http.request({
     url: url,
     method: 'POST',
     body: {
-      model: settings.get('aiModel'),
+      model: cred.model,
       messages: [{ role: 'user', content: '只回复两个字：正常' }],
       max_tokens: 16,
       temperature: 0,

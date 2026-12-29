@@ -13,8 +13,11 @@ const DEFAULTS = {
   enableAiAnswer: false,
   aiProvider: 'deepseek',
   aiUrl: 'https://api.deepseek.com/chat/completions',
-  aiKey: '',
+  aiKey: '', // 当前服务商的 Key（兼容旧字段，实际以 aiKeys 为准）
   aiModel: 'deepseek-flash',
+  // 两家各存一套，切换服务商互不覆盖
+  aiKeys: { deepseek: '', bigmodel: '' },
+  aiModels: { deepseek: 'deepseek-flash', bigmodel: 'glm-4.7-flash' },
   aiDelaySeconds: 0, // 0 = 收到题立刻答；N = 剩余 N 秒时提交
   aiForceImage: false, // 强制附带 PPT 图片，供多模态模型识别图片选项
   // 位置签到

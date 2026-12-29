@@ -23,10 +23,13 @@ Page({
     provider: aiProviders.list()[0],
     models: aiProviders.list()[0].models,
     modelIndex: 0,
+    showKey: false,
     form: {
       enableAiAnswer: false,
       aiProvider: 'deepseek',
       aiUrl: '',
+      aiKeys: { deepseek: '', bigmodel: '' },
+      aiModels: { deepseek: 'deepseek-flash', bigmodel: 'glm-4.7-flash' },
       aiKey: '',
       aiModel: '',
       aiDelaySeconds: 0,
@@ -62,9 +65,19 @@ Page({
     // 只支持 DeepSeek 与智谱 BigModel，地址和模型由服务商决定，不再让用户手填
     const providerKey = all.aiProvider || aiProviders.guessKey(all.aiUrl);
     const provider = aiProviders.find(providerKey);
+
+    // 两家各存一套 Key 与模型；老版本只有单份 aiKey/aiModel，按记录到的服务商迁进来
+    const aiKeys = Object.assign({ deepseek: '', bigmodel: '' }, all.aiKeys || {});
+    const aiModels = Object.assign(
+      { deepseek: 'deepseek-flash', bigmodel: 'glm-4.7-flash' },
+      all.aiModels || {}
+    );
+    if (!aiKeys[provider.key] && all.aiKey) aiKeys[provider.key] = all.aiKey;
+
     // 模型：老配置里的 deepseek-chat / glm-4-flash 等可能已弃用，认不出来的回落到该家默认模型
-    let modelIndex = provider.models.findIndex((m) => m.id === all.aiModel);
+    let modelIndex = provider.models.findIndex((m) => m.id === aiModels[provider.key]);
     if (modelIndex < 0) modelIndex = 0;
+    aiModels[provider.key] = provider.models[modelIndex].id;
     this.setData({
       serverIndex: serverIndex,
       providerIndex: aiProviders.indexOf(provider.key),
@@ -75,8 +88,10 @@ Page({
         enableAiAnswer: !!all.enableAiAnswer,
         aiProvider: provider.key,
         aiUrl: provider.url,
-        aiKey: all.aiKey || '',
-        aiModel: provider.models[modelIndex].id,
+        aiKey: aiKeys[provider.key],
+        aiModel: aiModels[provider.key],
+        aiKeys: aiKeys,
+        aiModels: aiModels,
         aiDelaySeconds: Number(all.aiDelaySeconds) || 0,
         aiForceImage: !!all.aiForceImage,
         useSource91: all.useSource91 !== false,
@@ -97,14 +112,27 @@ Page({
     const index = Number(e.detail.value) || 0;
     const provider = this.data.providers[index];
     const form = Object.assign({}, this.data.form);
+
+    // 先把当前服务商正在编辑的内容存回它自己那一格
+    form.aiKeys = Object.assign({}, form.aiKeys);
+    form.aiModels = Object.assign({}, form.aiModels);
+    form.aiKeys[this.data.provider.key] = form.aiKey;
+    form.aiModels[this.data.provider.key] = form.aiModel;
+
+    let modelIndex = provider.models.findIndex((m) => m.id === form.aiModels[provider.key]);
+    if (modelIndex < 0) modelIndex = 0;
     form.aiProvider = provider.key;
     form.aiUrl = provider.url;
-    form.aiModel = provider.models[0].id;
+    form.aiModel = provider.models[modelIndex].id;
+    form.aiModels[provider.key] = form.aiModel;
+    form.aiKey = form.aiKeys[provider.key] || '';
+
     this.setData({
       providerIndex: index,
       provider: provider,
       models: provider.models,
-      modelIndex: 0,
+      modelIndex: modelIndex,
+      showKey: false,
       form: form,
     });
   },
@@ -114,7 +142,13 @@ Page({
     const model = this.data.models[index];
     const form = Object.assign({}, this.data.form);
     form.aiModel = model.id;
+    form.aiModels = Object.assign({}, form.aiModels);
+    form.aiModels[this.data.provider.key] = model.id;
     this.setData({ modelIndex: index, form: form });
+  },
+
+  toggleShowKey() {
+    this.setData({ showKey: !this.data.showKey });
   },
 
   copyKeySite() {
@@ -129,6 +163,10 @@ Page({
     const field = e.currentTarget.dataset.field;
     const form = Object.assign({}, this.data.form);
     form[field] = e.detail.value;
+    if (field === 'aiKey') {
+      form.aiKeys = Object.assign({}, form.aiKeys);
+      form.aiKeys[this.data.provider.key] = e.detail.value;
+    }
     this.setData({ form: form });
   },
 
@@ -166,6 +204,14 @@ Page({
       aiUrl: String(form.aiUrl || '').trim(),
       aiKey: String(form.aiKey || '').trim(),
       aiModel: String(form.aiModel || '').trim(),
+      aiKeys: Object.assign({ deepseek: '', bigmodel: '' }, form.aiKeys || {}, {
+        [form.aiProvider || 'deepseek']: String(form.aiKey || '').trim(),
+      }),
+      aiModels: Object.assign(
+        { deepseek: 'deepseek-flash', bigmodel: 'glm-4.7-flash' },
+        form.aiModels || {},
+        { [form.aiProvider || 'deepseek']: String(form.aiModel || '').trim() }
+      ),
       aiDelaySeconds: Number(form.aiDelaySeconds) || 0,
       aiForceImage: !!form.aiForceImage,
       useSource91: !!form.useSource91,

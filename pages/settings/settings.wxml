@@ -23,8 +23,12 @@
     </picker>
     <view class="hint">{{provider.applyTip}}</view>
 
-    <view class="field-label">API Key</view>
-    <input class="field" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password placeholder="粘贴服务商后台的 API Key" />
+    <view class="field-label">API Key（{{provider.name}}）</view>
+    <view class="key-row">
+      <input class="field key-input" value="{{form.aiKey}}" data-field="aiKey" bindinput="onInput" password="{{!showKey}}" placeholder="粘贴服务商后台的 API Key" />
+      <view class="key-eye" bindtap="toggleShowKey" hover-class="key-eye-hover">{{showKey ? '隐藏' : '显示'}}</view>
+    </view>
+    <view class="hint">API Key 只保存在本机微信缓存里，不会上传到我们的服务器；换手机或清除小程序数据后需要重新填写。</view>
     <view class="apply-link" bindtap="copyKeySite" hover-class="apply-link-hover">去申请 API Key，复制申请页网址 ›</view>
 
     <view class="field-label">模型</view>
