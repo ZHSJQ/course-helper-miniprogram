@@ -71,7 +71,9 @@ Page({
       return;
     }
 
-    if (rc.token(uid).bearer) {
+    const cached = rc.token(uid);
+    // 旧凭证可能属于上一堂课，拿它连新课堂会被判 authorize failed
+    if (cached.bearer && String(cached.lessonId || '') === String(this.data.lessonId || '')) {
       this.setData({ joinNote: '进入课堂即签到，本堂课已签到。' });
       this.connect();
       return;
@@ -134,12 +136,28 @@ Page({
 
   // ---------------------------------------------------------- WebSocket
 
-  connect() {
+  connect(useBearerPrefix) {
     const token = rc.token(store.getCurrentSession());
     if (!token || !token.bearer) {
       this.setData({ statusText: '未登录雨课堂，请先登录后再进入课堂' });
       return;
     }
+
+    if (this.socket) {
+      try {
+        this.socket.close();
+      } catch (e) {
+        // ignore
+      }
+      this.socket = null;
+    }
+
+    const raw = token.bearer;
+    const auth = useBearerPrefix && raw.indexOf('Bearer ') !== 0 ? 'Bearer ' + raw : raw;
+    this.authWithPrefix = !!useBearerPrefix;
+    this.addLog(
+      '凭证 ' + raw.slice(0, 6) + '…（长度 ' + raw.length + '），课堂 ' + (token.lessonId || '无')
+    );
 
     this.setData({ connecting: true, statusText: '正在连接课堂…' });
     const header = rc.wsHeaders(store.getCurrentSession());
@@ -150,15 +168,7 @@ Page({
     socket.onOpen(() => {
       this.setData({ connected: true, connecting: false, statusText: '已连接' });
       this.addLog('WebSocket 已连接');
-      socket.send({
-        data: JSON.stringify({
-          op: 'hello',
-          userid: store.getCurrentSession(),
-          role: 'student',
-          auth: token.bearer,
-          lessonid: this.data.lessonId,
-        }),
-      });
+      this.sendHello(socket, auth);
     });
 
     socket.onMessage((res) => {
@@ -182,6 +192,28 @@ Page({
     });
   },
 
+  // onOpen 时 readyState 偶尔还没变成 OPEN，直接 send 会报 fail SocketTask.readyState is not OPEN
+  sendHello(socket, auth, attempt) {
+    const tries = attempt || 0;
+    if (socket.readyState !== 1) {
+      if (tries > 20) {
+        this.addLog('连接未就绪，放弃发送 hello');
+        return;
+      }
+      setTimeout(() => this.sendHello(socket, auth, tries + 1), 50);
+      return;
+    }
+    socket.send({
+      data: JSON.stringify({
+        op: 'hello',
+        userid: store.getCurrentSession(),
+        role: 'student',
+        auth: auth,
+        lessonid: this.data.lessonId,
+      }),
+    });
+  },
+
   async handleMessage(msg) {
     const op = msg.op;
     this.addLog('收到 ' + (op || '未知') + ' 消息');
@@ -189,6 +221,15 @@ Page({
     if (op === 'hello') {
       if (msg.message === 'lesson finished') {
         this.setData({ finished: true, statusText: '课堂已结束' });
+        return;
+      }
+      if (msg.message === 'authorize failed') {
+        this.setData({ statusText: '课堂端未通过鉴权' });
+        this.addLog('课堂端未通过鉴权（authorize failed）');
+        if (!this.authWithPrefix) {
+          this.addLog('改用 Bearer 前缀再试一次');
+          this.connect(true);
+        }
         return;
       }
       // 雨课堂不同版本把这三个字段放在顶层或 data 下，两处都取
