@@ -23,6 +23,7 @@ Page({
     lessonId: '',
     title: '',
     qrContent: '',
+    scanError: '',
     submitting: false,
     accounts: [],
     results: [],
@@ -50,7 +51,12 @@ Page({
       .map((a) => ({ uid: a.uid, name: a.name, selected: a.uid === store.getCurrentSession() }));
     this.setData({ accounts: accounts });
 
-    if (mode === 'location') this.checkEligibility();
+    if (mode === 'location') {
+      this.checkEligibility();
+    } else {
+      // 与原版 ScanPage 一致：进页即开相机，不做手填
+      setTimeout(() => this.scanQr(), 300);
+    }
   },
 
   toggleAccount(e) {
@@ -68,17 +74,54 @@ Page({
 
   scanQr() {
     wx.scanCode({
+      // 与原版一样：优先摄像头，同时允许从相册选图识别
       onlyFromCamera: false,
+      scanType: ['qrCode'],
       success: (res) => {
-        const content = res.result || res.path || '';
+        const content = String(res.result || res.path || '').trim();
         if (!content) {
           wx.showToast({ title: '没有识别到内容', icon: 'none' });
           return;
         }
         this.setData({ qrContent: content });
-        this.submitScan();
+        this.routeScanContent(content);
       },
-      fail: () => wx.showToast({ title: '已取消扫码', icon: 'none' }),
+      fail: (err) => {
+        const msg = (err && err.errMsg) || '';
+        if (msg.indexOf('cancel') >= 0) return;
+        this.setData({ scanError: '当前环境无法调用相机，请在手机微信里扫码' });
+      },
+    });
+  },
+
+  // 原版 handleScanContent 口径：学习通签到码转去学习通签到页，雨课堂码直接走新版扫码链路
+  routeScanContent(content) {
+    const isChaoxing = /mobilelearn\.chaoxing\.com/i.test(content);
+    if (!isChaoxing) {
+      this.submitScan();
+      return;
+    }
+    const idMatch = content.match(/[?&]id=(\d+)/);
+    const activeId = idMatch ? idMatch[1] : '';
+    if (!activeId) {
+      this.setData({ scanError: '这是学习通签到码，但没解析出签到 ID' });
+      return;
+    }
+    wx.showModal({
+      title: '学习通签到码',
+      content: '识别到学习通签到二维码，将转到学习通签到页处理。',
+      showCancel: false,
+      success: () => {
+        wx.navigateTo({
+          url:
+            '/pages/signIn?activeId=' +
+            activeId +
+            '&name=' +
+            encodeURIComponent('扫码签到') +
+            '&url=' +
+            encodeURIComponent(content),
+        });
+      },
     });
   },
 
@@ -94,7 +137,7 @@ Page({
       return;
     }
 
-    this.setData({ submitting: true, results: [] });
+    this.setData({ submitting: true, results: [], scanError: '' });
     const results = [];
     for (let i = 0; i < selected.length; i += 1) {
       const account = selected[i];

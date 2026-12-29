@@ -11,12 +11,11 @@
   <!-- 扫码 -->
   <block wx:if="{{mode === 'scan'}}">
     <view class="card">
-      <view class="section-title">二维码内容</view>
-      <textarea class="field textarea" value="{{qrContent}}" bindinput="onQrInput" placeholder="粘贴二维码链接，或点下面按钮直接扫" maxlength="1000" />
-      <view class="btn-row">
-        <button class="btn btn-outline" bindtap="scanQr">扫一扫</button>
-        <button class="btn btn-primary" bindtap="submitScan" loading="{{submitting}}" disabled="{{submitting}}">提交签到</button>
-      </view>
+      <view class="section-title">扫描二维码</view>
+      <view class="hint">对准老师大屏上的雨课堂签到二维码，识别后自动提交；也可以从相册选一张二维码截图。</view>
+      <view class="hint" wx:if="{{scanError}}">{{scanError}}</view>
+      <view class="hint" wx:if="{{qrContent}}">已识别，正在签到…</view>
+      <button class="btn btn-primary" bindtap="scanQr">扫一扫</button>
     </view>
   </block>
 
