@@ -114,17 +114,24 @@ Page({
 
   onUnload() {
     this.pageUnloaded = true;
-    this.closing = true;
     this.autoTimer && clearTimeout(this.autoTimer);
     this.countdownTimer && clearInterval(this.countdownTimer);
-    if (this.socket) {
+    const socket = this.socket;
+    this.socket = null;
+    if (socket) {
+      // 原版 dispose 发的是 leavelesson + lessonid
       try {
-        this.socket.send({ data: JSON.stringify({ op: 'leave' }) });
+        socket.send({
+          data: JSON.stringify({ op: 'leavelesson', lessonid: this.data.lessonId }),
+        });
       } catch (e) {
         // ignore
       }
-      this.socket.close();
-      this.socket = null;
+      try {
+        socket.close();
+      } catch (e) {
+        // ignore
+      }
     }
   },
 
@@ -152,13 +159,13 @@ Page({
     if (this.connectingSocket || this.data.connected) return;
 
     if (this.socket) {
-      this.closing = true;
+      const old = this.socket;
+      this.socket = null;
       try {
-        this.socket.close();
+        old.close();
       } catch (e) {
         // ignore
       }
-      this.socket = null;
     }
 
     // 原版用 RCCourseApi.lessonToken 作为 hello.auth，不是签到响应头里的 bearer
@@ -171,13 +178,13 @@ Page({
 
     this.setData({ connecting: true, statusText: '正在连接课堂…' });
     this.connectingSocket = true;
-    this.closing = false;
 
     const socket = wx.connectSocket({ url: rc.wsUrl() });
     this.socket = socket;
 
     socket.onOpen(() => {
       this.connectingSocket = false;
+      this.reconnectTimes = 0;
       this.setData({ connected: true, connecting: false, statusText: '已连接' });
       this.addLog('WebSocket 已连接');
       // 小程序没有 readyState，onOpen 后直接发；失败靠 fail 回调重试
@@ -200,9 +207,11 @@ Page({
     });
 
     socket.onClose(() => {
+      // 只处理当前连接；被换掉的旧连接回调一律忽略，避免自己踢自己形成重连死循环
+      if (this.socket !== socket) return;
+      this.socket = null;
       this.connectingSocket = false;
-      if (this.socket === socket) this.socket = null;
-      if (this.closing || this.pageUnloaded) return;
+      if (this.pageUnloaded) return;
       this.setData({ connected: false, connecting: false, statusText: '连接已断开' });
       this.addLog('WebSocket 已断开');
       this.scheduleReconnect();
@@ -646,15 +655,15 @@ Page({
   },
 
   forceClose() {
-    this.closing = true;
     this.connectingSocket = false;
-    if (this.socket) {
+    const old = this.socket;
+    this.socket = null;
+    if (old) {
       try {
-        this.socket.close();
+        old.close();
       } catch (e) {
         // ignore
       }
-      this.socket = null;
     }
   },
 
