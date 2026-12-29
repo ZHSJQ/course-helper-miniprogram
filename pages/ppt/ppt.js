@@ -28,6 +28,7 @@ Page({
 
     slides: [],
     loadingPresentation: false,
+    saveNote: '',
     currentIndex: 0,
     slideImage: '',
     totalCount: 0,
@@ -486,9 +487,12 @@ Page({
   },
 
   async saveImages(urls) {
-    wx.showLoading({ title: '保存中…', mask: true });
     let ok = 0;
     for (let i = 0; i < urls.length; i += 1) {
+      const step = i + 1;
+      // 原版有 x/y 进度条，这里用 loading 文案 + 页内提示同步显示
+      wx.showLoading({ title: '保存 ' + step + '/' + urls.length, mask: true });
+      this.setData({ saveNote: '正在保存 ' + step + ' / ' + urls.length });
       try {
         const path = await this.downloadImage(urls[i]);
         await this.saveToAlbum(path);
@@ -498,6 +502,7 @@ Page({
       }
     }
     wx.hideLoading();
+    this.setData({ saveNote: '已保存 ' + ok + ' / ' + urls.length + ' 页' });
     wx.showToast({ title: '已保存 ' + ok + '/' + urls.length + ' 页', icon: 'none' });
   },
 
@@ -570,37 +575,65 @@ Page({
   },
 
   // AI 延时答题：delay 表示"剩余多少秒时提交"
-  // 位置签到：先查资格拿老师给的圆心，再在半径内随机偏移提交
+  // 位置签到：原版对「同在这堂课」的所有账号都签，这里照做
   async autoLocationSignIn() {
-    const uid = store.getCurrentSession();
-    const data = await rc.getLocationEligibility(uid);
-    if (!data) {
-      this.addLog('位置签到：未取到签到信息');
+    const currentUid = store.getCurrentSession();
+    const accounts = store.getAccounts().filter((a) => a.platform === 'yuketang');
+    const targets = [];
+    for (let i = 0; i < accounts.length; i += 1) {
+      const acc = accounts[i];
+      if (acc.uid === currentUid) {
+        targets.push(acc.uid);
+        continue;
+      }
+      const list = await rc.getOnLessonCourses(acc.uid);
+      const inThisLesson = (list || []).some(
+        (c) => String(c.lessonId) === String(this.data.lessonId)
+      );
+      if (inThisLesson) targets.push(acc.uid);
+    }
+
+    if (targets.length === 0) {
+      this.addLog('位置签到：没有账号在这堂课里');
       return;
     }
-    if (!data.needLocationSignIn) {
-      this.addLog('位置签到：当前无需签到');
-      return;
+
+    let signed = 0;
+    let needSign = 0;
+    for (let i = 0; i < targets.length; i += 1) {
+      const uid = targets[i];
+      const data = await rc.getLocationEligibility(uid);
+      if (!data) {
+        this.addLog('位置签到：账号 ' + uid + ' 未取到签到信息');
+        continue;
+      }
+      if (!data.needLocationSignIn) {
+        signed += 1;
+        continue;
+      }
+      needSign += 1;
+      const session = data.session || {};
+      const lat = Number(session.centerLat);
+      const lng = Number(session.centerLng);
+      if (!lat || !lng) {
+        this.addLog('位置签到：账号 ' + uid + ' 未拿到圆心，需手动选点');
+        continue;
+      }
+      const point = this.offsetPoint(lat, lng, Number(session.radiusM) || 50);
+      const res = await rc.submitLocation(
+        uid,
+        this.data.lessonId,
+        point.lat,
+        point.lng,
+        session.locationName || '中心点附近'
+      );
+      if (res && res.code === 0) signed += 1;
+      else this.addLog('位置签到：账号 ' + uid + ' 失败 ' + ((res && res.message) || ''));
     }
-    const session = data.session || {};
-    const lat = Number(session.centerLat);
-    const lng = Number(session.centerLng);
-    if (!lat || !lng) {
-      this.addLog('位置签到：接口未返回圆心，请到课程页用位置签到选点');
-      return;
-    }
-    const radius = Number(session.radiusM) || 50;
-    const point = this.offsetPoint(lat, lng, radius);
-    const res = await rc.submitLocation(
-      uid,
-      this.data.lessonId,
-      point.lat,
-      point.lng,
-      session.locationName || '中心点附近'
-    );
-    const ok = res && res.code === 0;
-    this.addLog('位置签到：' + (ok ? '成功' : '失败 ' + ((res && res.message) || '')));
-    this.addEvent('位置签到', ok ? '已提交' : '提交失败', 'location_checkin');
+
+    const text = signed + '/' + targets.length;
+    this.addLog('位置签到完成：' + text + (needSign ? '' : '（本堂课此前已签）'));
+    this.addEvent('位置签到', '已签 ' + text, 'location_checkin');
   },
 
   offsetPoint(lat, lng, radiusM) {
