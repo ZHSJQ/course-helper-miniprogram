@@ -5,7 +5,7 @@
       <text class="th-tag">{{mode === 'location' ? '位置签到' : '扫码签到'}}</text>
     </view>
     <view class="th-sub" wx:if="{{lessonId}}">课堂 ID：{{lessonId}}</view>
-    <view class="th-sub" wx:if="{{mode === 'scan'}}">扫码固定走新版链路（source=21 + ticket），不受“一键直签”开关影响。</view>
+    <view class="th-sub" wx:if="{{mode === 'scan'}}">扫码固定走兼容链路（source=91 + ticket），不受“一键直签”开关影响。</view>
   </view>
 
   <!-- 扫码 -->

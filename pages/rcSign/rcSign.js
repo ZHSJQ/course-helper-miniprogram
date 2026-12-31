@@ -1,4 +1,4 @@
-// 雨课堂签到：扫码签到（source=21 + ticket）与位置签到（source=27）。
+// 雨课堂签到：扫码签到（source=91 + ticket）与位置签到（source=27）。
 // 对应原工程 lib/pages/courses/courses.dart 中的扫码 / 位置签到入口。
 
 const store = require('../../utils/store');

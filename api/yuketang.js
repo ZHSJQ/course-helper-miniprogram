@@ -266,8 +266,8 @@ async function checkIn(userId, lessonId, options) {
 }
 
 /**
- * 扫码签到：/app/scan → /app/qr-code/verify → /lesson/checkin（source=21 + ticket）
- * 扫码固定走新版链路，不受 useSource91 影响。
+ * 扫码签到：/app/scan → /app/qr-code/verify → /lesson/checkin（source=91 + ticket）
+ * 对齐上游可运行原版，扫码固定走 91，不受 useSource91 影响。
  */
 async function scanAndCheckIn(userId, qrCodeUrl) {
   const scanRes = await http.request({
@@ -314,7 +314,7 @@ async function scanAndCheckIn(userId, qrCodeUrl) {
 
   const result = await checkIn(userId, String(lessonId), {
     ticket: ticket,
-    source: 21,
+    source: 91,
     joinIfNotIn: true,
   });
   result.step = 'checkin';

@@ -32,7 +32,7 @@ const CX_PRODUCT_ID = '3';
 const CX_VERSION = '6.7.4';
 const CX_VERSION_CODE = '10940';
 const CX_API_VERSION = '314';
-const RC_VERSION = '1.3.3';
+const RC_VERSION = '1.3.7';
 
 let cachedUa = null;
 
@@ -64,12 +64,14 @@ function rainClassroomHeaders(uniqueId) {
   // 设了也不生效，只会让日志变红；客户端身份靠下面的 xtua / xtbz / x-client 表达。
   return {
     brand: BRAND + ' ' + DEVICE_MODEL,
-    uuid: uniqueId || '',
+    uuid: '',
     buildnumber: BUILD_NUMBER,
     xtua: 'client=app&tag=' + RC_VERSION + '&platform=Android',
     systemversion: SYSTEM_VERSION,
     incremental: INCREMENTAL,
     accept: 'application/json',
+    'x-app-flow': 'v3',
+    version: RC_VERSION,
     isphysicaldevice: 'true',
     xtbz: 'ykt',
     'x-client': 'app',
