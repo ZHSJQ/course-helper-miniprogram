@@ -49,6 +49,20 @@ Page({
     }
   },
 
+  onTapChapters() {
+    wx.navigateTo({
+      url:
+        '/pages/chapters/chapters?courseId=' +
+        this.data.courseId +
+        '&classId=' +
+        this.data.classId +
+        '&cpi=' +
+        encodeURIComponent(this.data.cpi) +
+        '&name=' +
+        encodeURIComponent(this.data.courseName),
+    });
+  },
+
   onTapActive(e) {
     const active = this.data.actives[e.currentTarget.dataset.index];
     if (!active) return;

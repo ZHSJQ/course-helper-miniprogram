@@ -11,6 +11,12 @@
     </view>
   </view>
 
+  <!-- 章节任务点入口 -->
+  <view class="chapter-entry" bindtap="onTapChapters" hover-class="chapter-entry-hover" hover-stay-time="80">
+    <text class="chapter-entry-label">📚 章节任务点</text>
+    <text class="chapter-entry-go">进入 ›</text>
+  </view>
+
   <view class="hint-line" wx:if="{{error}}">{{error}}</view>
 
   <!-- 骨架 -->

@@ -1,0 +1,53 @@
+<view class="page">
+  <!-- 课程头 -->
+  <view class="head">
+    <view class="head-main">
+      <view class="head-title">{{courseName}}</view>
+      <view class="head-sub">{{loading ? '正在获取章节…' : '章节目录与任务点，只读展示'}}</view>
+    </view>
+  </view>
+
+  <view class="hint-line" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 章节树 -->
+  <block wx:for="{{chapters}}" wx:key="id" wx:for-item="chapter" wx:for-index="ci">
+    <view class="chapter" bindtap="onTapChapter" data-index="{{ci}}" hover-class="chapter-hover" hover-stay-time="80">
+      <text class="arrow">{{chapter.expanded ? '▾' : '▸'}}</text>
+      <view class="chapter-main">
+        <view class="chapter-title">{{chapter.title}}</view>
+        <view class="chapter-meta">{{chapter.sections.length}} 节</view>
+      </view>
+    </view>
+
+    <view class="sections" wx:if="{{chapter.expanded}}">
+      <block wx:for="{{chapter.sections}}" wx:key="id" wx:for-item="section" wx:for-index="si">
+        <view class="section" bindtap="onTapSection" data-chapter-index="{{ci}}" data-section-index="{{si}}" hover-class="section-hover" hover-stay-time="80">
+          <text class="dot {{section.state}}"></text>
+          <view class="section-main">
+            <view class="section-title">{{section.title}}</view>
+            <view class="section-meta">{{section.loading ? '加载中…' : (section.loaded ? section.cards.length + ' 个任务点' : '点击展开')}}</view>
+          </view>
+          <text class="sec-arrow">{{section.expanded ? '▾' : '▸'}}</text>
+        </view>
+
+        <!-- 任务点卡片 -->
+        <view class="cards" wx:if="{{section.expanded}}">
+          <view class="card" wx:for="{{section.cards}}" wx:key="index" wx:for-item="card">
+            <text class="card-tag">{{card.typeLabel}}</text>
+            <view class="card-main">
+              <view class="card-title">{{card.title}}</view>
+            </view>
+            <text class="card-state {{card.passed === true ? 'done' : ''}}">{{card.passed === true ? '已完成' : (card.passed === false ? '未完成' : '—')}}</text>
+          </view>
+          <view class="card card-empty" wx:if="{{section.loaded && section.cards.length === 0}}">这一节没有任务点</view>
+        </view>
+      </block>
+    </view>
+  </block>
+
+  <view class="card empty-card" wx:if="{{!loading && chapters.length === 0}}">
+    <view class="empty-emoji">📚</view>
+    <view class="empty-title">{{error ? '暂时取不到章节' : '这门课还没有章节'}}</view>
+    <view class="empty-sub">{{error || '下拉可以刷新'}}</view>
+  </view>
+</view>

@@ -3,6 +3,7 @@
     "pages/index/index",
     "pages/courses/courses",
     "pages/actives/actives",
+    "pages/chapters/chapters",
     "pages/signIn/signIn",
     "pages/activity/activity",
     "pages/quiz/quiz",

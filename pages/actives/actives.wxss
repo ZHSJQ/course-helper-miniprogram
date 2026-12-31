@@ -40,6 +40,29 @@
   font-size: 21rpx;
 }
 
+.chapter-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+  padding: 26rpx 28rpx;
+  border-radius: 28rpx;
+  background: #ffffff;
+  box-shadow: 0 10rpx 28rpx rgba(24, 32, 64, 0.06);
+}
+.chapter-entry-hover {
+  background: #f7f9ff;
+}
+.chapter-entry-label {
+  color: #14161a;
+  font-size: 29rpx;
+  font-weight: 600;
+}
+.chapter-entry-go {
+  color: #3b6bff;
+  font-size: 23rpx;
+}
+
 .hint-line {
   margin-bottom: 16rpx;
   color: #c2410c;
