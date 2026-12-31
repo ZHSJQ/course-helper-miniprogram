@@ -28,7 +28,11 @@ function walk(dir, ext, out) {
   const full = path.join(ROOT, dir);
   if (!fs.existsSync(full)) return out;
   fs.readdirSync(full).forEach((name) => {
-    if (name === 'node_modules' || name.charAt(0) === '.') return;
+    // 与 project.config.json packOptions.ignore 的 folder 项保持一致（另加 node_modules）
+    if (
+      ['node_modules', 'tools', 'miniprogram', 'cloudfunctions'].indexOf(name) >= 0 ||
+      name.charAt(0) === '.'
+    ) return;
     const rel = path.posix.join(dir, name);
     const st = fs.statSync(path.join(ROOT, rel));
     if (st.isDirectory()) walk(rel, ext, out);

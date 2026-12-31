@@ -61,7 +61,11 @@ global.App = () => {};
 
 function walk(dir, out) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
-    if (entry.name === 'node_modules' || entry.name === 'scripts') return;
+    // 与 project.config.json packOptions.ignore 的 folder 项保持一致（另加 node_modules）
+    if (
+      ['node_modules', 'scripts', 'tools', 'miniprogram', 'cloudfunctions', '.cloudbase', '.git', '__MACOSX']
+        .includes(entry.name)
+    ) return;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
     else out.push(full);
