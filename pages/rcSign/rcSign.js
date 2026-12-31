@@ -143,10 +143,11 @@ Page({
       const account = selected[i];
       const res = await rc.scanAndCheckIn(account.uid, content);
       const ok = !!(res && res.code === 0);
+      const detail = res && res.code !== 0 ? '（code=' + res.code + (res.step ? '·' + res.step : '') + '）' : '';
       results.push({
         name: account.name,
         ok: ok,
-        message: ok ? '签到成功' : (res && res.message) || '签到失败',
+        message: ok ? '签到成功' : ((res && res.message) || '签到失败') + detail,
       });
     }
     this.setData({ submitting: false, results: results });

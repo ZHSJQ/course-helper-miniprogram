@@ -279,13 +279,17 @@ async function scanAndCheckIn(userId, qrCodeUrl) {
     userId: userId,
   });
 
-  if (!scanRes.ok || !scanRes.data) return { code: -1, message: scanRes.error || '扫码失败' };
+  if (!scanRes.ok || !scanRes.data) {
+    log.error('扫码签到 step=scan 网络失败', { error: scanRes.error });
+    return { step: 'scan', code: -1, message: scanRes.error || '扫码失败' };
+  }
   if (scanRes.data.code !== 0) {
-    return { code: scanRes.data.code, message: scanRes.data.msg || '二维码无效' };
+    log.error('扫码签到 step=scan 返回错误', { code: scanRes.data.code, msg: scanRes.data.msg });
+    return { step: 'scan', code: scanRes.data.code, message: scanRes.data.msg || '二维码无效' };
   }
 
   const lessonId = scanRes.data.data && scanRes.data.data.value;
-  if (!lessonId) return { code: -1, message: '二维码未返回课堂 ID' };
+  if (!lessonId) return { step: 'scan', code: -1, message: '二维码未返回课堂 ID' };
 
   const verifyRes = await http.request({
     url: baseUrl() + '/api/v3/app/qr-code/verify',
@@ -296,9 +300,13 @@ async function scanAndCheckIn(userId, qrCodeUrl) {
     userId: userId,
   });
 
-  if (!verifyRes.ok || !verifyRes.data) return { code: -1, message: verifyRes.error || '校验失败' };
+  if (!verifyRes.ok || !verifyRes.data) {
+    log.error('扫码签到 step=verify 网络失败', { error: verifyRes.error });
+    return { step: 'verify', code: -1, message: verifyRes.error || '校验失败' };
+  }
   if (verifyRes.data.code !== 0) {
-    return { code: verifyRes.data.code, message: verifyRes.data.msg || '二维码校验失败' };
+    log.error('扫码签到 step=verify 返回错误', { code: verifyRes.data.code, msg: verifyRes.data.msg });
+    return { step: 'verify', code: verifyRes.data.code, message: verifyRes.data.msg || '二维码校验失败' };
   }
 
   const ticket = (verifyRes.data.data && verifyRes.data.data.ticket) || '';
@@ -309,6 +317,7 @@ async function scanAndCheckIn(userId, qrCodeUrl) {
     source: 21,
     joinIfNotIn: true,
   });
+  result.step = 'checkin';
   result.lessonId = String(lessonId);
   return result;
 }
